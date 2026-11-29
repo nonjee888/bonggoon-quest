@@ -176,6 +176,35 @@ test("토스: 보는 중에 날짜가 바뀌면 보상이 새 날 보너스를 �
   expect(b.day).toBe("2026-11-29");
   expect(b.n).toBe(0);
   expect(b.adN ?? 0).toBe(0);
+  // 새 날엔 다시 불러오고, 다 쓰면 버튼이 나와요
+  for (let k = 0; k < 3; k++) await page.locator("#bActs").getByRole("button", { name: k % 2 ? "간식 주기" : "쓰다듬기" }).click();
+  await expect.poll(async () => (await sub(page, "loadFullScreenAd")).length).toBe(2);
+  await emit(page, (await sub(page, "loadFullScreenAd"))[1].subscriptionId, "event", { type: "loaded" });
+  for (let k = 0; k < 2; k++) await page.locator("#bActs").getByRole("button", { name: k % 2 ? "간식 주기" : "쓰다듬기" }).click();
+  await expect(btn(page)).toBeVisible();
+});
+
+const unsubs = (page) => page.evaluate(() => window.__msgs.filter((m) => m.body?.method === "__unsubscribeAppEvent").map((m) => m.body.args[0].subscriptionId));
+
+test("토스: 보상 뒤 dismissed가 안 와도(안드로이드) 잠시 뒤 구독 해제", async ({ page }) => {
+  await open(page);
+  await loaded(page);
+  const id = await show(page);
+  await reward(page, id);
+  expect(await unsubs(page)).not.toContain(id);
+  await expect.poll(() => unsubs(page), { timeout: 4000 }).toContain(id);
+});
+
+test("토스: 응답 없는 로드는 60초 뒤 포기 (늦은 loaded 무시)", async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  await expect.poll(() => sub(page, "loadFullScreenAd")).toHaveLength(1);
+  const [l] = await sub(page, "loadFullScreenAd");
+  await page.clock.fastForward(61_000);
+  await expect.poll(() => unsubs(page)).toContain(l.subscriptionId);
+  await emit(page, l.subscriptionId, "event", { type: "loaded" });
+  await page.waitForTimeout(200);
+  await expect(btn(page)).toBeHidden();
 });
 
 test("토스: 화면을 켜 둔 채 날짜가 바뀌면(visibilitychange) 다음 날 다시 광고를 불러요", async ({ page }) => {

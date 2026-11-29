@@ -147,6 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // B·BOND·bLoad·bRender·bSave·track은 index.html 전역이에요. 하루 보상 횟수는 B.adDay·B.adN에 같이 저장돼요.
 const AD_PRELOAD_LEFT = 2;
 const AD_LATE_MS = 2000;
+const AD_LOAD_TIMEOUT_MS = 60000;
 document.addEventListener("DOMContentLoaded", () => {
   const render = window.bRender;
   if (!window.ReactNativeWebView || typeof render !== "function") return;
@@ -171,10 +172,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (can && !st && BOND.DAY - B.n <= AD_PRELOAD_LEFT) {
       set("loading");
       let off = null;
-      const end = (s) => { if (st !== "loading") return; off?.(); set(s); sync(); };
-      off = loadFullScreenAd({ options: { adGroupId: AD_GROUP_ID },
+      const end = (s) => { if (st !== "loading") return; clearTimeout(t); off?.(); set(s); sync(); };
+      // 응답이 없으면 문서의 최대 네트워크 타임아웃(60초) 뒤 포기해요. done은 날짜가 바뀌면 풀려요
+      const t = setTimeout(() => end("done"), AD_LOAD_TIMEOUT_MS);
+      const u = loadFullScreenAd({ options: { adGroupId: AD_GROUP_ID },
         onEvent: (e) => { if (e.type === "loaded") end("ready"); },
         onError: () => end("done") });
+      off = typeof u === "function" ? u : null;
+      if (st !== "loading") off?.(); // 이벤트가 동기로 와서 이미 끝났으면 바로 해제
     }
     b.hidden = !(can && st === "ready" && B.n >= BOND.DAY && $("bChoice").hidden);
   };
@@ -192,9 +197,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (e.type === "userEarnedReward") {
           if (got) return;
           got = true; track("친해지기-광고보상");
+          if (st === "showing") set("done"); // bLoad 전에: 보는 중 날짜가 바뀌었으면 stDay가 어제로 남아 새 날엔 다시 불러와요
+          setTimeout(() => off(), AD_LATE_MS); // 'dismissed'가 안 오는 안드로이드 5.255.0도 정리돼요
           bLoad(); // 오늘 날짜로 맞춰요. 보는 중에 날짜가 바뀌었으면 새 날 보너스는 건드리지 않아요
           if (B.day === day) { B.adN = used() + 1; B.adDay = day; B.n = Math.max(0, B.n - 1); bSave(); }
-          if (st === "showing") set("done");
           render(B.day === day ? (en ? "You can see Bonggoon one more time today" : "오늘 봉군이를 1번 더 만날 수 있어요") : undefined);
           sync();
         } else if (e.type === "dismissed") {
@@ -202,5 +208,6 @@ document.addEventListener("DOMContentLoaded", () => {
         } else if (e.type === "failedToShow") failShow();
       },
       onError: failShow });
+    if (st !== "showing" && !got) off(); // 실패가 동기로 와서 이미 끝났으면 바로 해제
   };
 });
