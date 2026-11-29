@@ -1,5 +1,10 @@
 // 토스 미니앱 번들(dist/)에만 들어가요. GitHub Pages 사이트에는 이 파일이 없어서 아무 영향이 없어요.
-import { openURL, getTossShareLink, share, graniteEvent } from "@apps-in-toss/web-framework";
+import { openURL, getTossShareLink, share, graniteEvent, loadFullScreenAd, showFullScreenAd } from "@apps-in-toss/web-framework";
+
+// 보상형 광고 그룹 ID. 지금은 문서의 테스트용 ID예요. 오너가 앱인토스 콘솔에서 보상형 광고 그룹을 만든 뒤 그 ID로 바꿔 주세요.
+// 문서: "개발 단계에서는 반드시 테스트용 광고 ID", "운영 ID로 테스트하면 제재" (테스트 ID는 실제 광고·수익이 없어요)
+const AD_GROUP_ID = "ait-ad-test-rewarded-id";
+const AD_BONUS_PER_DAY = 1; // 광고로 늘릴 수 있는 친해지기 횟수, 하루 최대
 
 // GoatCounter 유입 꼬리표: 미니앱 방문은 "toss"로 집계돼요 (?ref=kakao·qr·story 와 같은 자리)
 window.goatcounter = { referrer: "toss" };
@@ -128,4 +133,58 @@ document.addEventListener("DOMContentLoaded", () => {
   new MutationObserver(sync).observe($("start"), { attributes: true, attributeFilter: ["hidden"] });
   sync(); // 공유 링크(#result-…)로 들어오면 처음부터 결과 화면이에요
   addEventListener("pagehide", () => off?.());
+});
+
+// 친해지기 '하루 5번'(BOND.DAY)을 다 쓰면 '광고 보고 1번 더 만나기' (토스에서만, 하루 AD_BONUS_PER_DAY번).
+// 문서: developers-apps-in-toss.toss.im/documentation/common/monetization/iaa/interstitial-rewarded-ad.md
+// - 친해지기 화면에 들어오면 loadFullScreenAd로 미리 불러 두고('loaded' 받은 뒤에만 버튼), 누르면 showFullScreenAd
+// - 보상은 'userEarnedReward' 이벤트에서만 (누르기만 하거나 'dismissed'로는 주지 않아요)
+// - 실패·닫기: 보상 없이 버튼만 숨기고 '내일 또 만나요' 그대로. 뒤로가기는 막지 않아요 (위 backEvent 처리 그대로)
+// - 사운드: 이 미니앱엔 소리가 없어서 멈췄다 재개할 게 없어요
+// B·BOND·bRender·bSave·track은 index.html 전역이에요. 하루 보상 횟수는 B.adDay·B.adN에 같이 저장돼요.
+document.addEventListener("DOMContentLoaded", () => {
+  const render = window.bRender;
+  if (!window.ReactNativeWebView || typeof render !== "function") return;
+  let ok = false;
+  try { ok = loadFullScreenAd.isSupported() && showFullScreenAd.isSupported(); } catch (e) {} // 옛 토스 앱엔 상수가 없어요
+  if (!ok) return;
+  const $ = (id) => document.getElementById(id);
+  const en = document.documentElement.lang === "en";
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn alt"; b.id = "bAd"; b.hidden = true;
+  b.style.marginTop = "10px"; // 카드 안 간격 14px + 10px = 행동 버튼과 24px 떨어져요
+  b.textContent = en ? "Watch an ad for one more visit" : "광고 보고 1번 더 만나기";
+  $("bActs").after(b);
+  let st = ""; // "" → loading → ready → showing → done (실패·닫기·보상 뒤엔 오늘 이 화면에선 다시 안 띄워요)
+  const used = () => (B.adDay === B.day ? B.adN | 0 : 0);
+  const sync = () => {
+    const can = !$("bond").hidden && used() < AD_BONUS_PER_DAY;
+    if (can && !st) {
+      st = "loading";
+      loadFullScreenAd({ options: { adGroupId: AD_GROUP_ID },
+        onEvent: (e) => { if (e.type === "loaded" && st === "loading") { st = "ready"; sync(); } },
+        onError: () => { st = "done"; sync(); } });
+    }
+    b.hidden = !(can && st === "ready" && B.n >= BOND.DAY && $("bChoice").hidden);
+  };
+  window.bRender = (msg) => { render(msg); sync(); };
+  b.onclick = () => {
+    if (st !== "ready") return;
+    st = "showing"; b.hidden = true;
+    track("친해지기-광고버튼");
+    let got = false, off = () => {};
+    const end = () => { if (st !== "showing") return; off(); st = "done";
+      if (!got) render(en ? "The ad didn't finish. See you tomorrow" : "광고를 끝까지 보지 않았어요. 내일 또 만나요");
+      sync(); };
+    off = showFullScreenAd({ options: { adGroupId: AD_GROUP_ID },
+      onEvent: (e) => {
+        if (e.type === "userEarnedReward" && !got) {
+          got = true; track("친해지기-광고보상");
+          bLoad(); B.adN = used() + 1; B.adDay = B.day; B.n = Math.max(0, B.n - 1); bSave();
+          render(en ? "You can see Bonggoon one more time today" : "오늘 봉군이를 1번 더 만날 수 있어요");
+          sync();
+        } else if (e.type === "dismissed" || e.type === "failedToShow") end();
+      },
+      onError: end });
+  };
 });
