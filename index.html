@@ -163,7 +163,7 @@ p{margin:0}
 /* 봉군이 임보 일기: 카드 자체는 누르는 요소 아님. 누를 수 있는 건 모은 썸네일뿐 */
 .diary{gap:10px;padding:12px 14px}
 .diary .th{font-family:var(--display);font-size:16px;color:var(--grass-dark)}
-.diary .dnew{align-self:flex-start;margin-block:14px;font-size:12px;font-weight:700;color:#fff;background:var(--accent-lo);border:2px solid var(--ink);padding:2px 8px}
+.diary .dnew{align-self:flex-start;font-size:12px;font-weight:700;color:#fff;background:var(--accent-lo);border:2px solid var(--ink);padding:2px 8px}
 .diary .dphoto{display:block;width:100%;height:auto;border:3px solid var(--ink);background:var(--sign-lo);box-sizing:border-box}
 .diary .dmeta{font-family:var(--display);font-size:15px;color:var(--muted)}
 .diary .dcap{font-weight:700;font-size:15px;line-height:1.5}
@@ -175,6 +175,7 @@ p{margin:0}
 .dgrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
 .dgrid button:focus-visible{outline:4px solid var(--gold);outline-offset:1px}
 .dgrid span{display:grid;place-items:center;border-style:dashed;border-color:var(--sign-lo);color:var(--sign-lo);font-family:var(--pixel);font-size:11px}
+#dNews{margin-block:14px} /* 카드 안 간격 10px + 14px = 배지 위아래 24px */
 .diary button.dnew{appearance:none;cursor:pointer;font-family:var(--body);background:var(--accent)}
 .diary button.dnew:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .diary .ddone{font-weight:700;font-size:14px;color:var(--grass-dark)}
@@ -947,7 +948,8 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   $("dDone").hidden = have < DIARY.length;
   let last = DIARY.length; while (!got(--last)); // 열린 것 중 마지막 (Day 1은 늘 열려 있어요)
   open(cur >= 0 && got(cur) ? cur : last); };
-  $("dNews").onclick = () => { const k = DIARY.length - unread(); open(k); read(k); $("diary").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("dNews").onclick = () => { const k = Math.max(F.seen, F.base); // 새 일기 중 첫 편 (잠긴 칸은 안 열어요)
+    open(k); read(k); $("diary").scrollIntoView({ behavior: "smooth", block: "start" }); };
   const follow = () => { const b = $("dFollow"); b.setAttribute("aria-pressed", !!F);
     b.textContent = F ? L("✓ 봉군이 따라가는 중", "✓ Following Bonggoon") : L("봉군이 따라가기", "Follow Bonggoon"); news(); };
   $("dFollow").onclick = () => {

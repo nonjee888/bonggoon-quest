@@ -3,7 +3,7 @@
 const { test, expect } = require("@playwright/test");
 
 // 일기 개수는 페이지의 DIARY에서 읽어요. 한 번 열어 개수를 알아낸 뒤 저장값을 넣고 다시 열어요.
-// follow의 base/seen 음수 = 끝에서 몇 개 앞 (예: -3 → 일기 수 - 3, 즉 따라간 뒤 3편이 새로 올라온 상황)
+// follow의 base/seen, diary의 n 음수 = 끝에서 몇 개 앞 (예: -3 → 일기 수 - 3, 즉 따라간 뒤 3편이 새로 올라온 상황)
 async function go(page, follow, diary = { n: 1, last: "2000-01-01" }, url = "./") {
   await page.goto(url);
   const t = await page.evaluate(() => DIARY.length);
@@ -11,7 +11,7 @@ async function go(page, follow, diary = { n: 1, last: "2000-01-01" }, url = "./"
   await page.evaluate(([f, d]) => {
     localStorage.clear(); localStorage.setItem("diary", JSON.stringify(d));
     if (f) localStorage.setItem("follow", JSON.stringify(f));
-  }, [follow && { ...follow, base: r(follow.base), seen: r(follow.seen) }, diary]);
+  }, [follow && { ...follow, base: r(follow.base), seen: r(follow.seen) }, { ...diary, n: r(diary.n) }]);
   await page.goto(url);
   return t;
 }
@@ -70,14 +70,14 @@ test("새 썸네일을 눌러 열어도 읽음, 해제하면 그 자리에서 �
 });
 
 test("하루 1편이 따라가기 지점까지 오면 전부 모은 것으로, 해제하면 하루 1편 상태로 (저장값은 안 바뀜)", async ({ page }) => {
-  const t = await go(page, { base: -3, seen: 0 }, { n: 30, last: "2000-01-01" });
+  const t = await go(page, { base: -3, seen: 0 }, { n: -4, last: "2000-01-01" }); // 오늘 1편 더 → t-3 = base
   await expect(page.locator("#dCount")).toHaveText(`모은 일기 ${t} / ${t}`);
   await expect(page.locator("#dDone")).toBeVisible();
-  expect((await stored(page, "diary")).n).toBe(31); // 하루 1편 숫자만 저장, 따라잡은 '전부'는 저장 안 해요
+  expect((await stored(page, "diary")).n).toBe(t - 3); // 하루 1편 숫자만 저장, 따라잡은 '전부'는 저장 안 해요
   await page.locator("#dFollow").click();
-  await expect(page.locator("#dCount")).toHaveText(`모은 일기 31 / ${t}`);
+  await expect(page.locator("#dCount")).toHaveText(`모은 일기 ${t - 3} / ${t}`);
   await expect(page.locator("#dDone")).toBeHidden();
-  await expect(page.locator("#dGrid span")).toHaveCount(t - 31);
+  await expect(page.locator("#dGrid span")).toHaveCount(3);
 });
 
 for (const bad of [{ base: "3", seen: 3 }, { base: 1.5, seen: 1 }, { base: -1, seen: 0 }, { base: 1e9, seen: 1e9 }, { base: 2 }, [1, 2], "x"]) {
