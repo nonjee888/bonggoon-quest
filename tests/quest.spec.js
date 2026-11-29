@@ -44,7 +44,7 @@ test("결과가 나오면 프로필 버튼은 숨고 결과 화면에 입양·�
   await expect(page.locator("#profileCta")).toBeHidden();
   const result = page.locator("#result");
   await expect(result.getByRole("link", { name: "입양 신청서", exact: true })).toBeVisible();
-  await expect(result.getByRole("link", { name: "봉군이 인스타 @im.bonggoon" })).toBeVisible();
+  await expect(result.getByRole("link", { name: "인스타 DM으로 문의하기" })).toBeVisible();
   await expect(result.getByRole("button", { name: "면허증 이미지 저장하기" })).toBeVisible();
   await expect(result.getByRole("button", { name: /인스타 스토리/ })).toBeVisible();
   await expect(result.getByRole("button", { name: "카카오톡으로 공유하기" })).toBeVisible();
@@ -281,10 +281,10 @@ test("면허증 유형 옆에 픽셀 봉군이 도장이 찍혀 있다", async (
 test.describe("컴퓨터에서 인스타 스토리", () => {
   test.use({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" });
 
-  test("[휴대폰으로 이어서 하기]를 누르면 같은 결과로 가는 QR 코드가 나온다", async ({ page }) => {
+  test("[인스타 스토리로 이어서 하기]를 누르면 같은 결과로 가는 QR 코드가 나온다", async ({ page }) => {
     await page.goto("./");
     await playQuiz(page, 2);
-    await page.getByRole("button", { name: /휴대폰으로 이어서 하기/ }).click();
+    await page.getByRole("button", { name: "인스타 스토리로 이어서 하기", exact: true }).click();
     const box = page.locator("#qrBox");
     await expect(box).toBeVisible();
     await expect(box.locator("canvas, img").first()).toBeAttached();
@@ -497,5 +497,49 @@ for (const [url, home, left] of [
     await page.reload();
     await expect(page.locator("#result")).toBeHidden();
     await expect(page.locator("#go")).toBeVisible();
+  });
+}
+
+// MEET 카드: 웹은 인스타 DM 문의가 주 버튼(위), 입양 신청서가 보조(아래). 토스는 인스타를 숨기고 신청서가 주 버튼 + 글자 안내
+const FORM = /docs\.google\.com\/forms/;
+for (const [name, url, go, dm, desc, form] of [
+  ["웹", "./", "▶ 산책 궁합 알아보기", "인스타 DM으로 문의하기", "궁합은 재미로 봐 주세요. 만남이 궁금하다면 인스타 DM으로 편하게 물어보세요.", "입양 신청서"],
+  ["웹 영어", "./?lang=en", "▶ Check our walk match", "Ask on Instagram DM", "Please take the match score just for fun. Got questions about meeting him? Ask us anything by Instagram DM.", "Adoption form"],
+]) {
+  test(`결과 MEET 카드 버튼 순서 (${name})`, async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole("button", { name: go }).click();
+    for (let q = 0; q < 6; q++) await page.locator("#opts .opt").first().click();
+    const card = page.locator("#result .sign").filter({ hasText: "MEET" });
+    await expect(card.locator("#meetDesc")).toHaveText(desc);
+    const btns = card.locator(".btn");
+    await expect(btns).toHaveCount(2);
+    await expect(btns.nth(0)).toHaveText(dm);
+    await expect(btns.nth(0)).toHaveAttribute("href", "https://www.instagram.com/im.bonggoon/");
+    await expect(btns.nth(0)).not.toHaveClass(/alt/); // 주 버튼
+    await expect(btns.nth(1)).toHaveText(form);
+    await expect(btns.nth(1)).toHaveAttribute("href", FORM);
+    await expect(btns.nth(1)).toHaveClass(/alt/);
+  });
+}
+
+for (const [lang, url, desc, text, form] of [
+  ["ko", "./dist/", "궁합은 재미로 봐 주세요. 진짜 인연은 입양 신청서에서 시작돼요.", "봉군이의 인스타그램 @im.bonggoon", "입양 신청서"],
+  ["en", "./dist/?lang=en", "Please take the match score just for fun. The real connection starts with the adoption form.", "Bonggoon's Instagram @im.bonggoon", "Adoption form"],
+]) {
+  test(`토스 빌드(dist) MEET 카드: 인스타 숨김, 입양 신청서가 주 버튼 (${lang})`, async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+    await page.goto(url);
+    await page.locator("#go").click();
+    for (let q = 0; q < 6; q++) await page.locator("#opts .opt").first().click();
+    const card = page.locator("#result .sign").filter({ hasText: "MEET" });
+    await expect(card.locator("#meetDesc")).toHaveText(desc);
+    await expect(card.locator('a[href*="instagram.com"]')).toBeHidden();
+    const shown = card.locator(".btn:visible");
+    await expect(shown).toHaveCount(1);
+    await expect(shown).toHaveText(form);
+    await expect(shown).not.toHaveClass(/alt/);
+    await expect(card.locator("p.small").last()).toHaveText(text);
+    expect(await card.innerText()).not.toContain("DM"); // 보이는 글자에 DM 유도 없음 (숨긴 링크 글자는 제외)
   });
 }

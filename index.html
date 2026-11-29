@@ -295,10 +295,10 @@ p{margin:0}
     <div class="sign">
       <span class="tag">MEET</span>
       <h2 class="panel-h" data-en="Want to meet Bonggoon in person?">봉군이를 직접 만나고 싶다면</h2>
-      <p class="small" data-en="Please take the match score just for fun. The real connection starts with the adoption form.">궁합은 재미로 봐 주세요. 진짜 인연은 입양 신청서에서 시작돼요.</p>
-      <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdcckkiHbTn-x0gjlqb-BRrDe7F87Wl344HkJy17aFVPztpWA/viewform" target="_blank" rel="noopener" data-en="Adoption form">입양 신청서</a>
+      <p class="small" id="meetDesc" data-en="Please take the match score just for fun. Got questions about meeting him? Ask us anything by Instagram DM.">궁합은 재미로 봐 주세요. 만남이 궁금하다면 인스타 DM으로 편하게 물어보세요.</p>
+      <a class="btn" href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Ask on Instagram DM">인스타 DM으로 문의하기</a>
+      <a class="btn alt" id="meetForm" href="https://docs.google.com/forms/d/e/1FAIpQLSdcckkiHbTn-x0gjlqb-BRrDe7F87Wl344HkJy17aFVPztpWA/viewform" target="_blank" rel="noopener" data-en="Adoption form">입양 신청서</a>
       <p class="small en-only" hidden>Heads-up: the adoption form is written in Korean.</p>
-      <a class="btn alt" href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Bonggoon on Instagram @im.bonggoon">봉군이 인스타 @im.bonggoon</a>
     </div>
     <button class="again" id="again" type="button" data-en="↺ Take the test again">↺ 테스트 다시 하기</button>
     <button class="again" id="home" type="button" data-en="← Back to home">← 처음 화면으로</button>
@@ -613,7 +613,7 @@ function showQR(){
   else box.textContent = url;
   setMsg(L("휴대폰 카메라로 찍으면 내 면허증이 그대로 열려요. 거기서 [인스타 스토리에 올리기]를 눌러 주세요.", "Scan this with your phone camera to open your license there, then tap [Post to Instagram Story]."));
 }
-if (!IS_MOBILE) document.getElementById("storyBtn").textContent = L("휴대폰으로 이어서 하기 (인스타 스토리)", "Continue on your phone (Instagram Story)");
+if (!IS_MOBILE) document.getElementById("storyBtn").textContent = L("인스타 스토리로 이어서 하기", "Continue to Instagram Story");
 document.getElementById("storyBtn").onclick = ()=> IS_MOBILE ? startLicense("story") : showQR();
 document.getElementById("shareNow").onclick = ()=> mode === "kakao" ? sendKakao() : shareFile();
 document.getElementById("loaderClose").onclick = loaderClose;
