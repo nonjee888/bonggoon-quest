@@ -125,6 +125,9 @@ for (const url of ["./", "./dist/"]) test(`NEW 표시: 처음엔 보이고, 친�
   await page.reload();
   await expect(page.locator("#bondGo")).toBeVisible();
   await expect(page.locator("#bondGo .new")).toHaveCount(0); // 다시 와도
+  await page.locator("#langBtn").click(); // EN 전환(페이지 다시 불러옴)에도 안 살아나요
+  await expect(page.locator("#bondGo")).toContainText("Get close to Bonggoon");
+  await expect(page.locator("#bondGo .new")).toHaveCount(0);
 });
 
 test("NEW 표시: 친해지기 기록이 있는 기존 방문자는 처음부터 숨김", async ({ page }) => {
