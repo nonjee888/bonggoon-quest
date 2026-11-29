@@ -555,13 +555,13 @@ test("웹: 결과·친해지기의 '처음 화면으로' 버튼이 보여요", a
   await expect(page.locator("#home")).toBeVisible();
 });
 
-test("토스 빌드(dist): 자체 뒤로가기 버튼 숨김, 토스 뒤로가기로 첫 화면", async ({ page }) => {
-  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+// 토스 브리지 흉내: 구독 요청을 모아 지금 살아 있는 backEvent 구독 id 목록(subs)과 뒤로가기 보내기(back)
+async function tossBridge(page, url) {
   await page.addInitScript(() => {
     window.__msgs = []; window.__bridgeMethods__ = ["__subscribeAppEvent", "__unsubscribeAppEvent"];
     window.ReactNativeWebView = { postMessage: (m) => window.__msgs.push(JSON.parse(m)) };
   });
-  await page.goto("./dist/");
+  await page.goto(url);
   const subs = () => page.evaluate(() => {
     const on = new Set();
     for (const m of window.__msgs) if (m.type === "bridge") {
@@ -572,26 +572,36 @@ test("토스 빌드(dist): 자체 뒤로가기 버튼 숨김, 토스 뒤로가�
     return [...on];
   });
   const back = async () => {
-    const [id] = await subs();
-    expect(id, "뒤로가기 구독 중이어야 해요").toBeTruthy();
-    await page.evaluate((subscriptionId) => window.nativeEmitter.emit("postMessage/appsInTossEvent", { subscriptionId, kind: "event" }), id);
+    const ids = await subs();
+    expect(ids, "뒤로가기 구독이 딱 1개여야 해요").toHaveLength(1);
+    await page.evaluate((subscriptionId) => window.nativeEmitter.emit("postMessage/appsInTossEvent", { subscriptionId, kind: "event" }), ids[0]);
   };
   const atHome = async () => {
     await expect(page.locator("#start")).toBeVisible();
     for (const s of ["#bond", "#quiz", "#result"]) await expect(page.locator(s)).toBeHidden();
     await expect.poll(subs).toEqual([]); // 첫 화면: 구독 해제 → 토스 기본 뒤로가기(미니앱 닫기)
   };
+  const one = () => expect.poll(async () => (await subs()).length).toBe(1);
+  return { subs, back, atHome, one };
+}
+
+test("토스 빌드(dist): 자체 뒤로가기 버튼 숨김, 토스 뒤로가기로 첫 화면", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  const { subs, back, atHome, one } = await tossBridge(page, "./dist/");
   await expect.poll(subs).toEqual([]);
 
   // 친해지기
   await page.locator("#bondGo").click();
   await expect(page.locator("#bond")).toBeVisible();
   await expect(page.locator("#bBack")).toBeHidden();
+  await one();
   await back(); await atHome();
 
   // 질문 중간 → 첫 화면, 다시 궁합은 1번부터
   await page.locator("#go").click();
+  await one();
   await page.locator("#opts .opt").first().click();
+  await one();
   await back(); await atHome();
   await page.locator("#go").click();
   await expect(page.locator("#count")).toHaveText("LV.1");
@@ -601,6 +611,35 @@ test("토스 빌드(dist): 자체 뒤로가기 버튼 숨김, 토스 뒤로가�
   await expect(page.locator("#result")).toBeVisible({ timeout: 6000 });
   await expect(page.locator("#home")).toBeHidden();
   await expect(page.locator("#again")).toBeVisible(); // '다시 하기'는 뒤로가기가 아니라 그대로
+  await one();
+  // '테스트 다시 하기' → 질문 화면에서도 구독 그대로 1개, 뒤로가기 → 첫 화면
+  await page.locator("#again").click();
+  await expect(page.locator("#quiz")).toBeVisible();
+  await one();
   await back(); await atHome();
   await expect(page.locator("#profileCta")).toBeVisible();
+});
+
+test("토스 빌드(dist): 공유 링크(#result-)로 바로 결과 → 뒤로가기로 첫 화면", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  const { back, atHome, one } = await tossBridge(page, "./dist/#result-w-94");
+  await expect(page.locator("#result")).toBeVisible();
+  await one();
+  await back(); await atHome();
+});
+
+test("토스 빌드(dist): 결과 만드는 로딩 중 뒤로가기는 무시, 결과가 그대로 떠요", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  const { back, one } = await tossBridge(page, "./dist/");
+  await page.locator("#go").click();
+  for (let q = 0; q < 6; q++) await page.locator("#opts .opt").first().click();
+  await expect(page.locator("#loader")).toBeVisible();
+  await one();
+  await back();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => [i, picks.length]), "질문이 리셋되지 않았어요").toEqual([6, 6]);
+  await expect(page.locator("#start")).toBeHidden();
+  await expect(page.locator("#result")).toBeVisible({ timeout: 6000 });
+  await expect(page.locator("#rType")).not.toBeEmpty();
+  await one();
 });
