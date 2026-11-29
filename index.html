@@ -1172,11 +1172,14 @@ function bRender(msg){
 }
 function bOpen(){
   track("친해지기-시작");
-  bLoad(); bSave(); bShown = 0; bPending = false; // 고르지 않고 나갔던 실수 이벤트는 넘어가요
+  bLoad(); bSave(); bNew(); bShown = 0; bPending = false; // 고르지 않고 나갔던 실수 이벤트는 넘어가요
   $("start").hidden = true; $("bond").hidden = false;
   bRender(BX(BL.intro[B.s]));
   $("bond").scrollIntoView({ behavior: "smooth", block: "start" });
 }
+// NEW 표시: 친해지기를 한 번이라도 열면(bOpen이 "bond"를 저장) 숨겨요. 저장이 막혀 있으면 그대로 보여요
+function bNew(){ try { if (localStorage.getItem("bond")) $("bondGo").querySelector(".new")?.remove(); } catch (e) {} }
+bNew();
 $("bondGo").onclick = bOpen;
 $("bBack").onclick = () => { bClear(); bShown = 0; $("bond").hidden = true; $("start").hidden = false; $("start").scrollIntoView({ behavior: "smooth", block: "start" }); };
 $("bActs").onclick = (e) => { const b = e.target.closest("button"); if (b) bAct(b.dataset.act); };

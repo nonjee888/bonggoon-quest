@@ -115,6 +115,25 @@ test("토스 빌드(dist): 엔딩에 인스타 링크 없이 글자만", async (
   await expect(end.getByRole("button", { name: "친구에게 자랑하기" })).toBeHidden(); // 토스 밖에선 토스 공유가 없어 숨김
 });
 
+for (const url of ["./", "./dist/"]) test(`NEW 표시: 처음엔 보이고, 친해지기를 한 번 열면 숨김 (${url})`, async ({ page }) => {
+  test.skip(url !== "./" && !!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  await page.goto(url);
+  await expect(page.locator("#bondGo .new")).toHaveText("NEW");
+  await page.locator("#bondGo").click();
+  await page.locator("#bBack").click();
+  await expect(page.locator("#bondGo .new")).toHaveCount(0); // 돌아오자마자
+  await page.reload();
+  await expect(page.locator("#bondGo")).toBeVisible();
+  await expect(page.locator("#bondGo .new")).toHaveCount(0); // 다시 와도
+});
+
+test("NEW 표시: 친해지기 기록이 있는 기존 방문자는 처음부터 숨김", async ({ page }) => {
+  await page.addInitScript((st) => localStorage.setItem("bond", JSON.stringify(st)), state(2, 20));
+  await page.goto("./");
+  await expect(page.locator("#bondGo")).toBeVisible();
+  await expect(page.locator("#bondGo .new")).toHaveCount(0);
+});
+
 test("영어 화면, 저장소가 막혀도 오류 없이 돌아가요", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -125,6 +144,8 @@ test("영어 화면, 저장소가 막혀도 오류 없이 돌아가요", async (
   await expect(page.locator("#bDay")).toHaveText("Day 1 together");
   await page.locator("#bActs").getByRole("button", { name: "Treat" }).click();
   await expect(page.locator("#bSay")).toContainText("won't even look at it");
+  await page.locator("#bBack").click();
+  await expect(page.locator("#bondGo .new")).toBeVisible(); // 기록을 못 남기니 NEW는 그대로
   expect(errors).toEqual([]);
 });
 
