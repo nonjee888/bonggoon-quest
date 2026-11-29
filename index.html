@@ -175,6 +175,8 @@ p{margin:0}
 .dgrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
 .dgrid button:focus-visible{outline:4px solid var(--gold);outline-offset:1px}
 .dgrid span{display:grid;place-items:center;border-style:dashed;border-color:var(--sign-lo);color:var(--sign-lo);font-family:var(--pixel);font-size:11px}
+.diary button.dnew{appearance:none;cursor:pointer;font-family:var(--body);background:var(--accent)}
+.diary button.dnew:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .diary .ddone{font-weight:700;font-size:14px;color:var(--grass-dark)}
 /* 봉군이랑 친해지기 */
 .new{font-family:var(--pixel);font-size:10px;vertical-align:middle;color:#fff;background:var(--accent-lo);border:2px solid var(--ink);padding:3px 5px;margin-left:6px}
@@ -243,6 +245,7 @@ p{margin:0}
     <div class="sign diary" id="diary">
       <p class="th"><span data-en="Bonggoon's foster diary">봉군이 임보 일기</span>&nbsp;· <span style="white-space:nowrap"><span data-en="Foster">임보</span> <span id="dDay"></span></span></p>
       <p class="dnew" id="dNew" hidden data-en="A new entry just opened">새 일기가 열렸어요</p>
+      <button class="dnew" id="dNews" type="button" hidden></button>
       <img class="dphoto" id="dImg" alt="" loading="lazy" decoding="async">
       <p class="dmeta" id="dMeta"></p>
       <p class="dcap" id="dCap"></p>
@@ -250,6 +253,7 @@ p{margin:0}
       <div class="dgrid" id="dGrid"></div>
       <p class="ddone" id="dDone" hidden data-en="You've collected every entry. Certified Bonggoon superfan.">일기를 모두 모으셨어요. 봉군이 찐팬 인증이에요.</p>
     </div>
+    <button class="btn alt" id="dFollow" type="button" aria-pressed="false"></button>
     <div class="divider" aria-hidden="true"></div>
   </section>
 
@@ -891,17 +895,30 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 { const today = kstDay();
   // 임보 D+N: 2026-10-04(임보 시작일)이 D+1
   $("dDay").textContent = "D+" + (Math.round((Date.parse(today) - Date.parse("2026-10-04")) / 864e5) + 1);
+  // 봉군이 따라가기: localStorage "follow" = { base: 따라가기 누른 때 일기 수, seen: 마지막으로 읽은 때 일기 수 }, 해제하면 지워요.
+  // 따라가는 동안 새로 올라온 일기(base부터)는 하루 1편 규칙과 상관없이 바로 열리고, 안 읽은 만큼 '새 소식 N'.
+  // ponytail: 기기 저장소만 써요(서버 없음). 저장이 막히면 이번 방문 동안만 따라가요. 토스 푸시는 다음 단계.
+  let F = null;
+  try { F = JSON.parse(localStorage.getItem("follow") || "null"); } catch (e) {}
+  if (!(F && F.base >= 0 && F.seen >= 0)) F = null;
+  const fSave = () => { try { F ? localStorage.setItem("follow", JSON.stringify(F)) : localStorage.removeItem("follow"); } catch (e) {} };
+  const got = (k) => k < n || (F && k >= F.base);
   let n = 1, fresh = true;
   try {
     const st = JSON.parse(localStorage.getItem("diary") || "null");
     if (st && st.n >= 1) { n = Math.min(Math.floor(st.n), DIARY.length); fresh = false;
       if (st.last !== today && n < DIARY.length) { n++; fresh = true; } }
+    if (F && n >= F.base) n = DIARY.length; // 하루 1편이 따라가기로 열린 일기까지 따라잡으면 전부 모은 셈
     localStorage.setItem("diary", JSON.stringify({ n, last: today }));
   } catch (e) { n = 1; fresh = false; } // 저장소가 막혀 있으면 Day 1만 (매번 '새 일기' 표시는 안 해요)
   $("dNew").hidden = !fresh;
   const date = (md) => EN ? new Date(`2026-${md}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
                           : `${+md.slice(0, 2)}월 ${+md.slice(3)}일`;
   const cells = [];
+  const unread = () => F ? Math.max(0, DIARY.length - F.seen) : 0;
+  const news = () => { const u = unread(); $("dNews").hidden = !u;
+    $("dNews").textContent = L(`새 소식 ${u}`, `${u} new`); $("dNews").setAttribute("aria-label", L(`새 소식 ${u}개 보기`, `See ${u} new entries`)); };
+  const read = (k) => { if (F && k >= F.seen) { F.seen = DIARY.length; fSave(); news(); } };
   const open = (k) => {
     const [f, md, ko, en, w, h] = DIARY[k], im = $("dImg");
     im.src = `img/diary/${f}.jpg`; im.width = w; im.height = h; im.alt = L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
@@ -910,17 +927,26 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     cells.forEach((c, i) => c.setAttribute("aria-pressed", i === k));
   };
   DIARY.forEach(([f], k) => {
-    if (k >= n) { const s = document.createElement("span"); s.textContent = "?"; s.setAttribute("aria-hidden", "true"); $("dGrid").append(s); return; }
+    if (!got(k)) { const s = document.createElement("span"); s.textContent = "?"; s.setAttribute("aria-hidden", "true"); $("dGrid").append(s); return; }
     const b = document.createElement("button");
     b.type = "button"; // 버튼 이름 = 썸네일 alt
     b.innerHTML = `<img src="img/diary/${f}.jpg" loading="lazy" decoding="async">`;
     b.firstChild.alt = L(`Day ${k + 1} 일기 보기`, `Show Day ${k + 1}`);
-    b.onclick = () => open(k);
-    cells.push(b); $("dGrid").append(b);
+    b.onclick = () => { open(k); read(k); };
+    cells[k] = b; $("dGrid").append(b); // k번 자리에 (따라가기로 중간이 비어도 맞게)
   });
-  $("dCount").textContent = L(`모은 일기 ${n} / ${DIARY.length}`, `Entries collected ${n} / ${DIARY.length}`);
-  $("dDone").hidden = n < DIARY.length;
-  open(n - 1); }
+  const have = cells.filter(Boolean).length;
+  $("dCount").textContent = L(`모은 일기 ${have} / ${DIARY.length}`, `Entries collected ${have} / ${DIARY.length}`);
+  $("dDone").hidden = have < DIARY.length;
+  $("dNews").onclick = () => { const k = DIARY.length - unread(); open(k); read(k); $("diary").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const follow = () => { const b = $("dFollow"); b.setAttribute("aria-pressed", !!F);
+    b.textContent = F ? L("✓ 봉군이 따라가는 중", "✓ Following Bonggoon") : L("🔔 봉군이 따라가기", "🔔 Follow Bonggoon"); news(); };
+  $("dFollow").onclick = () => {
+    if (F) { F = null; track("따라가기-끄기"); } else { F = { base: DIARY.length, seen: DIARY.length }; track("따라가기-켜기"); trackOnce("따라가기-사람"); }
+    fSave(); follow(); };
+  follow();
+  let last = DIARY.length; while (!got(--last)); // 열린 것 중 마지막 (Day 1은 늘 열려 있어요)
+  open(last); }
 addEventListener("hashchange", preview); preview();
 // 다른 브라우저로 넘어왔을 때(#result-w-94) 같은 결과를 다시 보여줘요
 { const m = location.hash.match(/^#result-([wnsg])-(\d{2,3})$/) || location.search.match(/[?&]result=([wnsg])-(\d{2,3})/);
