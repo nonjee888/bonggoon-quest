@@ -39,8 +39,12 @@ test("Day 1: 사진 아래 '인스타에서 보기 →', 사진·글자 모두 �
   expect(await page.evaluate(() => window.__ev)).toEqual(Array(3).fill("event/4-일기인스타게시물"));
 });
 
-test("게시물을 모르는 일기(캡션 없는 Day 4)는 링크 없음, 사진 눌러도 아무 일 없음", async ({ page, context }) => {
+test("게시물을 모르는 일기는 링크 없음, 사진 눌러도 아무 일 없음 (지금은 34편 모두 있어서 Day 4 주소를 빼고 확인)", async ({ page, context }) => {
   const opened = await fakeInsta(context);
+  await page.route(/\/(index\.html)?(\?.*)?$/, async (route) => {
+    const res = await route.fetch(); const body = (await res.text()).replace(/\n  d04: "[^"]*",/, "");
+    await route.fulfill({ response: res, body });
+  });
   await page.addInitScript(() => localStorage.setItem("diary", JSON.stringify({ n: 99, last: "2000-01-01" })));
   await page.goto("./");
   await page.locator("#dGrid").getByRole("button", { name: "Day 4 일기 보기" }).click();

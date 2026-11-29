@@ -386,7 +386,7 @@ test("봉군이 임보 일기: 처음 온 날 Day 1, 같은 날 다시 와도 �
   await expect(page.locator("#dNew")).toBeHidden();
   // 한국 자정 직후(UTC로는 아직 26일) → 다음 날 → Day 2 공개
   await visit("2026-11-27T00:30:00+09:00");
-  await expect(page.locator("#dMeta")).toHaveText("Day 2 · 10월 6일");
+  await expect(page.locator("#dMeta")).toHaveText("Day 2 · 10월 7일");
   await expect(page.locator("#dNew")).toBeVisible();
   await expect(page.locator("#dCount")).toHaveText("모은 일기 2 / 34");
   await expect(grid.locator("button")).toHaveCount(2);
