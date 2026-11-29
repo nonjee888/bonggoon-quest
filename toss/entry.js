@@ -3,6 +3,8 @@ import { openURL, getTossShareLink, share } from "@apps-in-toss/web-framework";
 
 // GoatCounter 유입 꼬리표: 미니앱 방문은 "toss"로 집계돼요 (?ref=kakao·qr·story 와 같은 자리)
 window.goatcounter = { referrer: "toss" };
+// 임보 일기 사진의 인스타 게시물 링크를 만들지 않게 해요 (본문 스크립트보다 먼저 실행돼요)
+window.__toss = true;
 
 // 앱인토스 정책: 공유 링크가 자사 웹사이트로 가면 안 되고(카톡·QR·스토리 링크 모두 github.io로 감),
 // 자사 채널 이동 유도도 막혀 있어요 → 공유 묶음과 인스타 링크만 숨겨요. 문구는 그대로예요.
