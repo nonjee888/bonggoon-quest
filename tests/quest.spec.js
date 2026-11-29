@@ -386,7 +386,7 @@ test("봉군이 임보 일기: 처음 온 날 Day 1, 같은 날 다시 와도 �
   await expect(page.locator("#dNew")).toBeHidden();
   // 한국 자정 직후(UTC로는 아직 26일) → 다음 날 → Day 2 공개
   await visit("2026-11-27T00:30:00+09:00");
-  await expect(page.locator("#dMeta")).toHaveText("Day 2 · 10월 6일");
+  await expect(page.locator("#dMeta")).toHaveText("Day 2 · 10월 7일");
   await expect(page.locator("#dNew")).toBeVisible();
   await expect(page.locator("#dCount")).toHaveText("모은 일기 2 / 34");
   await expect(grid.locator("button")).toHaveCount(2);
@@ -430,7 +430,30 @@ test("큰 블록 사이 세로 간격은 첫 화면·결과 화면 모두 24px�
     return r.slice(1).map((x, i) => Math.round(x.top - r[i].bottom));
   }, sels);
   await page.goto("./");
-  expect(await gaps([".hero > .frame", ".hero > .sign", "#go", "#bondGo", "#diary", "#start > .divider", "#profile", "footer.ground"])).toEqual(Array(7).fill(24));
+  expect(await gaps([".hero > .frame", ".hero > .sign", "#bondGo", "#go", "#diary", "#dFollow", "#start > .divider", "#profile", "footer.ground"])).toEqual(Array(8).fill(24));
   await playQuiz(page, 0);
   expect(await gaps(["#result > *", "#profile", "footer.ground"])).toEqual(Array(6).fill(24));
+});
+
+test("첫 화면: 제목 '봉군이랑 친해지기', 하루 횟수 설명은 실제 횟수(BOND.DAY)와 같고, 친해지기가 첫 번째 주 버튼", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator(".hero h1")).toHaveText("봉군이랑 친해지기");
+  const day = await page.evaluate(() => BOND.DAY);
+  await expect(page.locator(".hero .sign p")).toHaveText(`하루 ${day}번, 낯가리는 봉군이에게 천천히 다가가 보세요.`);
+  const btns = page.locator("#start > .btn");
+  await expect(btns.nth(0)).toHaveAttribute("id", "bondGo");
+  await expect(btns.nth(1)).toHaveAttribute("id", "go");
+  await expect(page.locator("#bondGo")).not.toHaveClass(/alt/); // 주 버튼
+  await expect(page.locator("#go")).toHaveClass(/alt/);
+  await expect(page.locator("body")).not.toContainText("게임");
+  await page.goto("./?lang=en");
+  await expect(page.locator(".hero h1")).toHaveText("Shy Bonggoon");
+  await expect(page.locator(".hero .sign p")).toHaveText("Five times a day, get close to shy Bonggoon, slowly.");
+});
+
+test("토스 빌드(dist) 첫 화면도 같은 제목·버튼 순서", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  await page.goto("./dist/");
+  await expect(page.locator(".hero h1")).toHaveText("봉군이랑 친해지기");
+  await expect(page.locator("#start > .btn").first()).toHaveAttribute("id", "bondGo");
 });

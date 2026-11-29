@@ -271,10 +271,10 @@ test("'사람 수' 이벤트는 두 번 공유해도 기기당 한 번만 나간
   expect(paths.filter((p) => p === "event/2-결과-사람")).toHaveLength(1);
 });
 
-test("휴대폰 첫 화면에서 시작 버튼이 스크롤 없이 보인다", async ({ page }) => {
+test("휴대폰 첫 화면에서 첫 버튼(친해지기)이 스크롤 없이 보인다", async ({ page }) => {
   test.skip(test.info().project.name !== "android", "휴대폰 화면 전용");
   await page.goto("./");
-  const box = await page.locator("#go").boundingBox();
+  const box = await page.locator("#bondGo").boundingBox();
   const vh = page.viewportSize().height;
   expect(box.y + box.height).toBeLessThanOrEqual(vh);
 });

@@ -165,6 +165,10 @@ p{margin:0}
 .diary .th{font-family:var(--display);font-size:16px;color:var(--grass-dark)}
 .diary .dnew{align-self:flex-start;font-size:12px;font-weight:700;color:#fff;background:var(--accent-lo);border:2px solid var(--ink);padding:2px 8px}
 .diary .dphoto{display:block;width:100%;height:auto;border:3px solid var(--ink);background:var(--sign-lo);box-sizing:border-box}
+.diary .dinsta{align-self:flex-start;margin-block:14px;font-weight:700;font-size:14px;color:var(--accent-lo)} /* 카드 간격 10px + 14px = 사진 위아래 24px */
+.diary .dinsta:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.diary .dplink{display:block}
+.diary .dplink:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .diary .dmeta{font-family:var(--display);font-size:15px;color:var(--muted)}
 .diary .dcap{font-weight:700;font-size:15px;line-height:1.5}
 .diary .dcount{font-size:13px;font-weight:700;color:var(--muted)}
@@ -175,6 +179,9 @@ p{margin:0}
 .dgrid button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
 .dgrid button:focus-visible{outline:4px solid var(--gold);outline-offset:1px}
 .dgrid span{display:grid;place-items:center;border-style:dashed;border-color:var(--sign-lo);color:var(--sign-lo);font-family:var(--pixel);font-size:11px}
+#dNews{margin-block:14px} /* 카드 안 간격 10px + 14px = 배지 위아래 24px */
+.diary button.dnew{appearance:none;cursor:pointer;font-family:var(--body);background:var(--accent)}
+.diary button.dnew:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .diary .ddone{font-weight:700;font-size:14px;color:var(--grass-dark)}
 /* 봉군이랑 친해지기 */
 .new{font-family:var(--pixel);font-size:10px;vertical-align:middle;color:#fff;background:var(--accent-lo);border:2px solid var(--ink);padding:3px 5px;margin-left:6px}
@@ -232,24 +239,27 @@ p{margin:0}
     <div class="frame"><img src="img/apple.jpg" alt="머리 위에 초록 열매를 얹고 얌전히 앉아 있는 봉군이" data-en-alt="Bonggoon sitting politely with a green fruit on his head"></div>
     <div class="sign">
       <span class="tag" style="font-family:var(--display);font-size:16px;letter-spacing:0" data-en="Bonggoon is looking for a family">봉군이의 가족을 찾고 있어요</span>
-      <h1 data-en="You&amp;nbsp;&amp;amp;&amp;nbsp;&lt;em&gt;Bonggoon&lt;/em&gt;,&lt;br&gt;what's your walk&amp;nbsp;match?">나와 <em>봉군이</em>,<br>산책 궁합은 몇&nbsp;%?</h1>
-      <p data-en="Six questions to find out how well you and Bonggoon would walk together.">질문 6개로 봉군이와 나의 궁합을 알아보세요.</p>
+      <h1 data-en="Shy &lt;em&gt;Bonggoon&lt;/em&gt;"><em>봉군이</em>랑 친해지기</h1>
+      <p data-en="Five times a day, get close to shy Bonggoon, slowly.">하루 5번, 낯가리는 봉군이에게 천천히 다가가 보세요.</p> <!-- 5 = BOND.DAY -->
     </div>
   </section>
 
   <section id="start" class="cta" style="gap:var(--gap)">
-    <button class="btn" id="go" type="button" data-en="▶ Check our walk match">▶ 산책 궁합 알아보기</button>
-    <button class="btn alt" id="bondGo" type="button"><span data-en="🐾 Get close to Bonggoon">🐾 봉군이랑 친해지기</span><span class="new">NEW</span></button>
+    <button class="btn" id="bondGo" type="button"><span data-en="🐾 Get close to Bonggoon">🐾 봉군이랑 친해지기</span><span class="new">NEW</span></button>
+    <button class="btn alt" id="go" type="button" data-en="▶ Check our walk match">▶ 산책 궁합 알아보기</button>
     <div class="sign diary" id="diary">
       <p class="th"><span data-en="Bonggoon's foster diary">봉군이 임보 일기</span>&nbsp;· <span style="white-space:nowrap"><span data-en="Foster">임보</span> <span id="dDay"></span></span></p>
       <p class="dnew" id="dNew" hidden data-en="A new entry just opened">새 일기가 열렸어요</p>
+      <button class="dnew" id="dNews" type="button" hidden></button>
       <img class="dphoto" id="dImg" alt="" loading="lazy" decoding="async">
+      <a class="dinsta" id="dInsta" target="_blank" rel="noopener" hidden data-en="See it on Instagram →">인스타에서 보기 →</a>
       <p class="dmeta" id="dMeta"></p>
       <p class="dcap" id="dCap"></p>
       <p class="dcount" id="dCount"></p>
       <div class="dgrid" id="dGrid"></div>
       <p class="ddone" id="dDone" hidden data-en="You've collected every entry. Certified Bonggoon superfan.">일기를 모두 모으셨어요. 봉군이 찐팬 인증이에요.</p>
     </div>
+    <button class="btn alt" id="dFollow" type="button" aria-pressed="false"></button>
     <div class="divider" aria-hidden="true"></div>
   </section>
 
@@ -445,14 +455,17 @@ if (TRACK_ON && !window.goatcounter?.count) {
 function track(name){
   try { if (TRACK_ON && window.goatcounter?.count) window.goatcounter.count({ path: "event/" + name, title: name, event: true }); } catch(e) {}
 }
-// "사람 수" 이벤트: 기기당 처음 한 번만 보내요 (위 이벤트는 누를 때마다 셈). 저장소가 막혀 있으면 그냥 보내요.
+// "사람 수" 이벤트: 기기당 처음 한 번만 보내요 (위 이벤트는 누를 때마다 셈). 저장소가 막혀 있으면 이 페이지에서 한 번만.
+const SENT = new Set();
 function trackOnce(name){
+  if (SENT.has(name)) return; SENT.add(name);
   try { if (localStorage.getItem("gc1:" + name)) return; localStorage.setItem("gc1:" + name, "1"); } catch(e) {}
   track(name);
 }
 document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
   if (a.href.includes("docs.google.com/forms")) { track("4-입양신청서클릭"); trackOnce("4-입양관심-사람"); }
+  else if (a.id === "dInsta" || a.id === "dPhotoLink") track("4-일기인스타게시물"); // 사진·글자 어느 쪽이든 누를 때마다 1번
   else if (a.href.includes("instagram.com/im.bonggoon")) { track("4-봉군이인스타방문"); trackOnce("4-입양관심-사람"); }
 });
 let shareMsg = "";
@@ -852,17 +865,17 @@ function preview(){
 // [파일, 원래 게시 날짜(MM-DD, 2026년), 한국어 캡션("" = 캡션 없음), 영어, 가로, 세로]
 const DIARY = [
   ["d01","10-04","봉군이 임시보호 시작 🐕","Day one of fostering Bonggoon 🐕",800,800],
-  ["d02","10-06","뭔가불편해","Something's off",800,800],
+  ["d02","10-07","뭔가불편해","Something's off",800,800],
   ["d03","10-09","식당에서도 얌전한 봉군띠...","So well-behaved, even at a restaurant...",600,800],
   ["d04","10-11","","",600,800],
   ["d05","10-12","오늘 3산책?그렇게 빨리 걷다간 봉군아","Three walks today? Walk that fast and, Bonggoon...",800,800],
   ["d06","10-13","무섭다리 엘레베이터","Scary elevator",800,800],
   ["d07","10-13","","",800,800],
   ["d09","10-15","발닦기싷허","No paw wiping, pleeease",600,800],
-  ["d10","10-15","관찰당하는중","Being watched",600,800],
+  ["d10","10-16","관찰당하는중","Being watched",600,800],
   ["d11","10-18","미안해 널 데리고 들어갈순없었어 봉구나 · 근데 너무 하찮아서 구ㅏ엽다...","Sorry, Bonggoon, I couldn't take you inside · But you look so tiny it's ridiculously cute...",800,800],
   ["d12","10-18","여유있게 커피 앤 산책 · 하려고했지만","A relaxed coffee-and-walk · or so I planned",800,800],
-  ["d13","10-18","닦을테면닦아","Wipe them if you can",600,800],
+  ["d13","10-19","닦을테면닦아","Wipe them if you can",600,800],
   ["d14","10-19","피할곳이없다","Nowhere to hide",600,800],
   ["d15","10-19","오늘은 내가 벤치에 앉으니까 풀밭에 앉아서 늠름하게 기다려줌","Today when I sat on a bench, he sat on the grass and waited like a gentleman",600,800],
   ["d16","10-21","너눈을왜그렇게떠","Why are you making those eyes?",600,800],
@@ -877,20 +890,69 @@ const DIARY = [
   ["d27","11-01","뽕구니랑 나랑2","Bonggoon and me 2",800,800],
   ["d28","11-03","내자리야...","That's my spot...",744,800],
   ["d30","11-13","봉군이 몸져눕다","Bonggoon, laid up in bed",800,800],
-  ["d31","11-14","오늘 디다뎌","Today, finally",800,800],
+  ["d31","11-15","오늘 디다뎌","Today, finally",800,800],
   ["d32","11-16","쉬한뒤엔 기부니가좋그든요","A pee always puts me in a good mood, ya know",718,800],
-  ["d33","11-16","가을을 만끽해 봉군아","Enjoy the autumn, Bonggoon",800,800],
+  ["d33","11-17","가을을 만끽해 봉군아","Enjoy the autumn, Bonggoon",800,800],
   ["d34","11-17","Magic eye series","Magic eye series",600,800],
   ["d35","11-19","외사랑","Unrequited love",600,800],
   ["d36","11-20","봉군: 제발 립미얼론","Bonggoon: Please, leave me alone",600,800],
   ["d37","11-21","","",800,800],
   ["d38","11-26","운동많이된다","Great workout",800,800],
 ];
+// 일기 → 인스타 게시물 주소(permalink 그대로). 일기 날짜(MM-DD) = 게시 시각의 KST 날짜.
+// 캡션 있는 일기: 캡션 첫 줄이 전체 게시물 중 하나와만 맞는 것. 캡션 없는 d04·d07·d21·d24·d37: 오너가 확인해 준 게시물.
+// 토스 미니앱에선 링크를 안 만들어요 (자사 채널 유도 금지, toss/entry.js가 window.__toss를 켜요)
+const DIARY_POST = {
+  d01: "https://www.instagram.com/p/DeEJnxuTKGf/",
+  d02: "https://www.instagram.com/p/DeK8nn4k5jv/",
+  d03: "https://www.instagram.com/p/DeRP8-MkznJ/",
+  d04: "https://www.instagram.com/p/DeVa1i1E6pk/",
+  d05: "https://www.instagram.com/p/DeZL-PIk6Jo/",
+  d06: "https://www.instagram.com/p/Dea9xtuE107/",
+  d07: "https://www.instagram.com/p/Deb9-PKEyKx/",
+  d09: "https://www.instagram.com/p/Def8SjJzt-q/",
+  d10: "https://www.instagram.com/p/DeiACC4z0Sl/",
+  d11: "https://www.instagram.com/p/DenaXHxk1L6/",
+  d12: "https://www.instagram.com/p/DeoLKeTExQ_/",
+  d13: "https://www.instagram.com/p/Dep2eqngSRp/",
+  d14: "https://www.instagram.com/p/DeqcMm1AWiy/",
+  d15: "https://www.instagram.com/p/DerNcfdgRSV/",
+  d16: "https://www.instagram.com/p/Dev8zpJT5nF/",
+  d17: "https://www.instagram.com/p/DexyCTkkzOR/",
+  d18: "https://www.instagram.com/p/De0d9rjTd93/",
+  d20: "https://www.instagram.com/p/De3BeRbTFPq/",
+  d21: "https://www.instagram.com/p/De4M5lQk9E1/",
+  d22: "https://www.instagram.com/p/De6jZNMEzNA/",
+  d23: "https://www.instagram.com/p/De_92gck09Y/",
+  d24: "https://www.instagram.com/p/DfCm1AAk-56/",
+  d25: "https://www.instagram.com/p/DfCovLQE8hN/",
+  d27: "https://www.instagram.com/p/DfMRTN4Ezfs/",
+  d28: "https://www.instagram.com/p/DfR2rskzMjx/",
+  d30: "https://www.instagram.com/p/DfrGbHck9yt/",
+  d31: "https://www.instagram.com/p/DfugvnVE1ob/",
+  d32: "https://www.instagram.com/p/DfyEnFmzyTT/",
+  d33: "https://www.instagram.com/p/Df0eGp1kyHC/",
+  d34: "https://www.instagram.com/p/Df2KVnwE9St/",
+  d35: "https://www.instagram.com/p/Df65Xbtk_YE/",
+  d36: "https://www.instagram.com/p/Df9EUp4kwmH/",
+  d37: "https://www.instagram.com/p/Df_dgCeE8m-/",
+  d38: "https://www.instagram.com/p/DgLvXVlE2WX/",
+};
 // 공개 규칙(사람마다): 처음 온 날 Day 1, 그 뒤 한국 날짜가 다른 날 다시 올 때마다 1편씩. 같은 날 여러 번 와도 1편.
 const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); // "2026-11-26" (한국 날짜)
 { const today = kstDay();
   // 임보 D+N: 2026-10-04(임보 시작일)이 D+1
   $("dDay").textContent = "D+" + (Math.round((Date.parse(today) - Date.parse("2026-10-04")) / 864e5) + 1);
+  // 봉군이 따라가기: localStorage "follow" = { base: 따라가기 누른 때 일기 수, seen: 마지막으로 읽은 때 일기 수 }, 해제하면 지워요.
+  // 따라가는 동안 새로 올라온 일기(base부터)는 하루 1편 규칙과 상관없이 바로 열리고, 안 읽은 만큼 '새 소식 N'.
+  // ponytail: 기기 저장소만 써요(서버 없음). 저장이 막히면 이번 방문 동안만 따라가요. 토스 푸시는 다음 단계.
+  let F = null;
+  try { F = JSON.parse(localStorage.getItem("follow") || "null"); } catch (e) {}
+  const ok = (v) => Number.isInteger(v) && v >= 0 && v <= DIARY.length;
+  if (!(F && ok(F.base) && ok(F.seen))) F = null;
+  const fSave = () => { try { F ? localStorage.setItem("follow", JSON.stringify(F)) : localStorage.removeItem("follow"); } catch (e) {} };
+  // 하루 1편이 따라가기 지점(base)까지 따라잡으면 전부 열려요. 저장하지 않고 그릴 때만 계산 → 해제하면 하루 1편 상태로 돌아가요
+  const got = (k) => k < n || (F && (k >= F.base || n >= F.base));
   let n = 1, fresh = true;
   try {
     const st = JSON.parse(localStorage.getItem("diary") || "null");
@@ -898,29 +960,54 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
       if (st.last !== today && n < DIARY.length) { n++; fresh = true; } }
     localStorage.setItem("diary", JSON.stringify({ n, last: today }));
   } catch (e) { n = 1; fresh = false; } // 저장소가 막혀 있으면 Day 1만 (매번 '새 일기' 표시는 안 해요)
-  $("dNew").hidden = !fresh;
   const date = (md) => EN ? new Date(`2026-${md}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
                           : `${+md.slice(0, 2)}월 ${+md.slice(3)}일`;
   const cells = [];
+  // 큰 사진을 감싸는 진짜 링크 (키보드·화면낭독·팝업 차단 모두 링크 그대로). 게시물 있는 일기에서만 씌워요
+  const pa = Object.assign(document.createElement("a"), { id: "dPhotoLink", className: "dplink", target: "_blank", rel: "noopener" });
+  const unread = () => F ? Math.max(0, DIARY.length - F.seen) : 0;
+  // '새 소식 N'이 있으면 '새 일기가 열렸어요' 대신 그것만 같은 자리에 (둘이 겹쳐 보이지 않게)
+  const news = () => { const u = unread(); $("dNews").hidden = !u; $("dNew").hidden = !fresh || !!u;
+    $("dNews").textContent = L(`새 소식 ${u}`, `${u} new`);
+    $("dNews").setAttribute("aria-label", L(`새 소식 ${u}개 보기`, u === 1 ? "See 1 new entry" : `See ${u} new entries`)); };
+  const read = (k) => { if (F && k >= F.seen) { F.seen = DIARY.length; fSave(); news(); } };
   const open = (k) => {
     const [f, md, ko, en, w, h] = DIARY[k], im = $("dImg");
     im.src = `img/diary/${f}.jpg`; im.width = w; im.height = h; im.alt = L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
+    const post = !window.__toss && DIARY_POST[f], ln = $("dInsta");
+    ln.hidden = !post;
+    if (post) { ln.href = post; pa.href = post; pa.setAttribute("aria-label", L(`${date(md)} 게시물 인스타에서 보기`, `See the ${date(md)} post on Instagram`));
+      if (im.parentNode !== pa) { im.replaceWith(pa); pa.append(im); } }
+    else { ln.removeAttribute("href"); if (im.parentNode === pa) pa.replaceWith(im); } // 게시물 모르는 일기는 사진을 링크로 감싸지 않아요
     $("dMeta").textContent = `Day ${k + 1} · ${date(md)}`;
     $("dCap").textContent = L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
-    cells.forEach((c, i) => c.setAttribute("aria-pressed", i === k));
+    cells.forEach((c, i) => c.setAttribute("aria-pressed", i === k)); cur = k;
   };
+  let cur = -1;
+  const draw = () => { // 그리드·개수·완료 문구 (따라가기 켜고 끌 때 다시 그려요)
+  cells.length = 0; $("dGrid").textContent = "";
   DIARY.forEach(([f], k) => {
-    if (k >= n) { const s = document.createElement("span"); s.textContent = "?"; s.setAttribute("aria-hidden", "true"); $("dGrid").append(s); return; }
+    if (!got(k)) { const s = document.createElement("span"); s.textContent = "?"; s.setAttribute("aria-hidden", "true"); $("dGrid").append(s); return; }
     const b = document.createElement("button");
     b.type = "button"; // 버튼 이름 = 썸네일 alt
     b.innerHTML = `<img src="img/diary/${f}.jpg" loading="lazy" decoding="async">`;
     b.firstChild.alt = L(`Day ${k + 1} 일기 보기`, `Show Day ${k + 1}`);
-    b.onclick = () => open(k);
-    cells.push(b); $("dGrid").append(b);
+    b.onclick = () => { open(k); read(k); };
+    cells[k] = b; $("dGrid").append(b); // k번 자리에 (따라가기로 중간이 비어도 맞게)
   });
-  $("dCount").textContent = L(`모은 일기 ${n} / ${DIARY.length}`, `Entries collected ${n} / ${DIARY.length}`);
-  $("dDone").hidden = n < DIARY.length;
-  open(n - 1); }
+  const have = cells.filter(Boolean).length;
+  $("dCount").textContent = L(`모은 일기 ${have} / ${DIARY.length}`, `Entries collected ${have} / ${DIARY.length}`);
+  $("dDone").hidden = have < DIARY.length;
+  let last = DIARY.length; while (!got(--last)); // 열린 것 중 마지막 (Day 1은 늘 열려 있어요)
+  open(cur >= 0 && got(cur) ? cur : last); };
+  $("dNews").onclick = () => { const k = Math.max(F.seen, F.base); // 새 일기 중 첫 편 (잠긴 칸은 안 열어요)
+    open(k); read(k); $("diary").scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const follow = () => { const b = $("dFollow"); b.setAttribute("aria-pressed", !!F);
+    b.textContent = F ? L("✓ 봉군이 따라가는 중", "✓ Following Bonggoon") : L("봉군이 따라가기", "Follow Bonggoon"); news(); };
+  $("dFollow").onclick = () => {
+    if (F) { F = null; track("따라가기-끄기"); } else { F = { base: DIARY.length, seen: DIARY.length }; track("따라가기-켜기"); trackOnce("따라가기-사람"); }
+    fSave(); follow(); draw(); };
+  follow(); draw(); }
 addEventListener("hashchange", preview); preview();
 // 다른 브라우저로 넘어왔을 때(#result-w-94) 같은 결과를 다시 보여줘요
 { const m = location.hash.match(/^#result-([wnsg])-(\d{2,3})$/) || location.search.match(/[?&]result=([wnsg])-(\d{2,3})/);
