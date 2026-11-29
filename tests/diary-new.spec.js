@@ -76,7 +76,24 @@ test("예전 따라가기 저장값(follow)은 이어 쓰고 키는 정리", asy
   expect(await stored(page, "follow")).toBeNull();
 });
 
-for (const bad of [{ base: "3", seen: 3 }, { base: 1.5, seen: 1 }, { base: -1, seen: 0 }, { base: 1e9, seen: 1e9 }, { base: 2 }, [1, 2], "x"]) {
+test("둘 다 있으면 diaryNew 우선, diaryNew만 깨졌으면 follow 이어 쓰기", async ({ page }) => {
+  await page.goto("./");
+  const t = await page.evaluate(() => DIARY.length);
+  const put = (v) => page.evaluate((v) => { localStorage.clear(); for (const k in v) localStorage.setItem(k, v[k]); }, v);
+  await put({ diaryNew: JSON.stringify({ base: t - 1, seen: t - 1 }), follow: JSON.stringify({ base: t - 3, seen: t - 3 }) });
+  await page.reload();
+  await expect(page.locator("#dNews")).toHaveText("새 일기 1");
+  expect(await stored(page, "follow")).toBeNull();
+  for (const broken of ["{oops", JSON.stringify({ base: "x", seen: 1 })]) {
+    await put({ diaryNew: broken, follow: JSON.stringify({ base: t - 3, seen: t - 3 }) });
+    await page.reload();
+    await expect(page.locator("#dNews")).toHaveText("새 일기 3");
+    expect(await stored(page, "diaryNew")).toEqual({ base: t - 3, seen: t - 3 });
+    expect(await stored(page, "follow")).toBeNull();
+  }
+});
+
+for (const bad of[{ base: "3", seen: 3 }, { base: 1.5, seen: 1 }, { base: -1, seen: 0 }, { base: 1e9, seen: 1e9 }, { base: 2 }, [1, 2], "x"]) {
   test(`손상된 저장값은 첫 방문처럼: ${JSON.stringify(bad)}`, async ({ page }) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));

@@ -301,6 +301,7 @@ p{margin:0}
       <a class="btn alt" href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Bonggoon on Instagram @im.bonggoon">봉군이 인스타 @im.bonggoon</a>
     </div>
     <button class="again" id="again" type="button" data-en="↺ Take the test again">↺ 테스트 다시 하기</button>
+    <button class="again" id="home" type="button" data-en="← Back to home">← 처음 화면으로</button>
   </section>
 
   <section class="res" id="preview" hidden></section>
@@ -944,10 +945,10 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   // 처음 온 뒤 새로 올라온 일기(base부터)는 하루 1편 규칙과 상관없이 바로 열리고, 안 읽은 만큼 '새 일기 N'. 첫 방문은 배지 없음.
   // 예전 '봉군이 따라가기' 버튼이 남긴 "follow" 값이 있으면 이어 쓰고 그 키는 지워요.
   // ponytail: 기기 저장소만 써요(서버 없음). 저장이 막히면 매번 첫 방문처럼 (배지 없음).
-  let F = null;
-  try { F = JSON.parse(localStorage.getItem("diaryNew") || localStorage.getItem("follow") || "null"); } catch (e) {}
   const ok = (v) => Number.isInteger(v) && v >= 0 && v <= DIARY.length;
-  if (!(F && ok(F.base) && ok(F.seen))) F = { base: DIARY.length, seen: DIARY.length };
+  const load = (key) => { try { const v = JSON.parse(localStorage.getItem(key)); return v && ok(v.base) && ok(v.seen) ? v : null; } catch (e) { return null; } };
+  // 키마다 따로 확인: diaryNew가 깨져도 정상 follow 값은 이어 써요
+  let F = load("diaryNew") || load("follow") || { base: DIARY.length, seen: DIARY.length };
   const fSave = () => { try { localStorage.setItem("diaryNew", JSON.stringify(F)); localStorage.removeItem("follow"); } catch (e) {} };
   fSave();
   // 하루 1편이 base까지 따라잡으면 전부 열려요. 저장하지 않고 그릴 때만 계산
@@ -1008,7 +1009,10 @@ addEventListener("hashchange", preview); preview();
 // 카톡 안에서 열리면 처음부터 진짜 브라우저로 넘겨요 (한 번만)
 if (IN_KAKAO) { try{ if (!sessionStorage.getItem("ext")) { sessionStorage.setItem("ext","1"); location.href = externalUrl(); } }catch(e){} }
 $("go").onclick = ()=>{ track("1-테스트시작"); $("start").hidden = true; $("quiz").hidden = false; show(); $("quiz").scrollIntoView({behavior:"smooth",block:"start"}); };
-$("again").onclick = ()=>{ i=0; score={w:0,n:0,s:0,g:0}; picks=[]; $("result").hidden=true; $("profileCta").hidden=false; $("quiz").hidden=false; show(); $("quiz").scrollIntoView({behavior:"smooth",block:"start"}); };
+const quizReset = ()=>{ i=0; score={w:0,n:0,s:0,g:0}; picks=[]; $("result").hidden=true; $("profileCta").hidden=false; };
+$("again").onclick = ()=>{ quizReset(); $("quiz").hidden=false; show(); $("quiz").scrollIntoView({behavior:"smooth",block:"start"}); };
+// 결과 → 첫 화면(친해지기·산책 궁합·임보 일기). 다시 궁합을 누르면 1번 문제부터
+$("home").onclick = ()=>{ quizReset(); $("start").hidden=false; window.scrollTo({top:0, behavior:"smooth"}); };
 
 // 봉군이랑 친해지기: 하루 5번 행동 → 유대감 점수 → 5단계(엔딩). 저장은 localStorage "bond" (막혀 있으면 이번 방문 동안만).
 // 숫자: 매일 5번을 고르게 하면 엔딩까지 8일, 아무거나 누르면 10일 안팎 (5천 번 시뮬레이션 중앙값)

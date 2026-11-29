@@ -77,5 +77,4 @@ test("토스 빌드(dist): 일기 인스타 링크를 만들지 않음", async (
   await expect(page.locator("#dPhotoLink")).toHaveCount(0);
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await photoGap(page)).toBe(24); // 링크 없는 사진도 아래 24px
-  await expect(page.locator("#dFollow")).toHaveCount(0); // 토스도 따라가기 버튼 없음
 });

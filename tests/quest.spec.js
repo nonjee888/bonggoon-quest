@@ -432,7 +432,7 @@ test("큰 블록 사이 세로 간격은 첫 화면·결과 화면 모두 24px�
   await page.goto("./");
   expect(await gaps([".hero > .frame", ".hero > .sign", "#bondGo", "#go", "#diary", "#start > .divider", "#profile", "footer.ground"])).toEqual(Array(7).fill(24));
   await playQuiz(page, 0);
-  expect(await gaps(["#result > *", "#profile", "footer.ground"])).toEqual(Array(6).fill(24));
+  expect(await gaps(["#result > *", "#profile", "footer.ground"])).toEqual(Array(7).fill(24)); // 다시 하기·처음 화면으로 포함
 });
 
 test("첫 화면: 제목 '봉군이랑 친해지기', 하루 횟수 설명은 실제 횟수(BOND.DAY)와 같고, 친해지기가 첫 번째 주 버튼", async ({ page }) => {
@@ -457,3 +457,29 @@ test("토스 빌드(dist) 첫 화면도 같은 제목·버튼 순서", async ({ 
   await expect(page.locator(".hero h1")).toHaveText("봉군이랑 친해지기");
   await expect(page.locator("#start > .btn").first()).toHaveAttribute("id", "bondGo");
 });
+
+// 결과 → 처음 화면으로: 홈(친해지기·산책 궁합·임보 일기)이 다시 보이고 맨 위로, 궁합은 1번 문제부터 (웹·토스 dist, 한·영)
+for (const [name, url, home, again, go] of [
+  ["웹", "./", "← 처음 화면으로", "↺ 테스트 다시 하기", "▶ 산책 궁합 알아보기"],
+  ["웹 영어", "./?lang=en", "← Back to home", "↺ Take the test again", "▶ Check our walk match"],
+  ["토스 dist", "./dist/", "← 처음 화면으로", "↺ 테스트 다시 하기", "▶ 산책 궁합 알아보기"],
+]) {
+  test(`결과 화면 '처음 화면으로' (${name})`, async ({ page }) => {
+    test.skip(url.includes("dist") && !!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+    await page.goto(url);
+    await page.getByRole("button", { name: go }).click();
+    for (let q = 0; q < 6; q++) await page.locator("#opts .opt").first().click();
+    await expect(page.locator("#result")).toBeVisible();
+    const b = page.getByRole("button", { name: home, exact: true });
+    await expect(b).toBeVisible();
+    await expect(b).toHaveClass("again"); // '다시 하기'와 같은 보조 버튼, 그 바로 아래 (주 버튼은 공유 쪽 그대로)
+    await expect(page.locator("#result > :last-child")).toHaveId("home");
+    await expect(page.locator("#result > :nth-last-child(2)")).toHaveText(again);
+    await b.click();
+    await expect(page.locator("#result")).toBeHidden();
+    for (const s of ["#bondGo", "#go", "#diary", "#profileCta"]) await expect(page.locator(s)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.getByRole("button", { name: go }).click();
+    await expect(page.locator("#count")).toHaveText("LV.1");
+  });
+}
