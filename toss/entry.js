@@ -67,8 +67,8 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const link = await getTossShareLink("intoss://bonggoon-quest");
       await share({ message: (en
-        ? `I'm a '${type}' with Bonggoon! What's your type? Try the Bonggoon walk match test`
-        : `나는 봉군이와 '${type}'! 너는 무슨 유형일까? 봉군이랑 산책 궁합 해 보기`) + "\n" + link });
+        ? `I'm a '${type}' with Bonggoon! What's your type? Try the walk match test in Shy Bonggoon`
+        : `나는 봉군이와 '${type}'! 너는 무슨 유형일까? '봉군이랑 친해지기'에서 산책 궁합 보기`) + "\n" + link });
     } catch (e) {} // 공유 창을 닫거나 실패해도 조용히
   };
   document.querySelector("#result .license")?.after(b);

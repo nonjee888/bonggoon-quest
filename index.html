@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>봉군이 궁합 테스트</title>
+<title>봉군이랑 친해지기</title>
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#62B43A">
 <meta name="description" content="가족을 찾고 있는 8살 강아지 봉군이와 나의 산책 궁합을 알아보세요.">
-<meta property="og:title" content="나와 봉군이, 산책 궁합은 몇 %?">
+<meta property="og:title" content="봉군이랑 친해지기">
+<meta name="twitter:title" content="봉군이랑 친해지기">
 <meta property="og:description" content="질문 6개로 봉군이와 나의 궁합을 알아보세요.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="봉군이 산책 궁합 테스트">
+<meta property="og:site_name" content="봉군이랑 친해지기">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="https://nonjee888.github.io/bonggoon-quest/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -409,7 +410,7 @@ const LANG_Q = new URLSearchParams(location.search).get("lang");
 const EN = LANG_Q === "en" || (LANG_Q !== "ko" && !(navigator.languages || [navigator.language]).some((l) => /^ko/i.test(l || "")));
 const L = (ko, en) => EN ? en : ko;
 if (EN) {
-  document.documentElement.lang = "en"; document.title = "Bonggoon Walk Match Test";
+  document.documentElement.lang = "en"; document.title = "Shy Bonggoon";
   // data-en → 글자(우리가 쓴 고정 문구라 innerHTML OK), data-en-alt / data-en-aria-label … → 그 속성
   for (const el of document.querySelectorAll("*")) for (const a of [...el.attributes])
     if (a.name === "data-en") el.innerHTML = a.value; else if (a.name.startsWith("data-en-")) el.setAttribute(a.name.slice(8), a.value);
@@ -1006,7 +1007,7 @@ function bScene(s){
 // 5단계: 하네스 등장 → 일어났다 앉았다 반복(떨면서) → 하네스 퇴장, 계속 되풀이
 function bHarness(){
   bClear(); const sc = $("bScene"), u = sc.querySelector(".bub");
-  sc.classList.remove("go", "up"); u.classList.remove("on");
+  sc.classList.remove("go", "up", ...REACTS); u.classList.remove("on"); u.textContent = BX(BSCENE[5].bub); // bClear가 지운 반응 정리 타이머 대신
   bAfter(() => { sc.classList.add("go"); u.classList.add("on"); let n = 0;
     const iv = setInterval(() => { sc.classList.toggle("up"); if (++n >= 10) { clearInterval(iv); sc.classList.remove("up"); } }, 380); bTimers.push(iv); }, 1200);
   bAfter(() => { sc.classList.remove("go", "up"); u.classList.remove("on"); }, 5600);
@@ -1045,7 +1046,7 @@ function bAct(k){
   else if (k === "treat") { d = s === 1 ? 0 : BOND.TREAT; msg = BX(BL.treat[s]); r = s === 1 ? BR.sniff : BR.nom; }
   else { const i = Math.floor(Math.random() * 3), c = BX(BL.cmd[i]), ok = Math.random() < BOND.TRAIN_P[s];
     d = ok ? BOND.TRAIN_OK : BOND.TRAIN_NO;
-    r = !ok ? BR.stare : s === 4 && i === 2 ? [BR.win[0], ""] : BR.win; // 4단계 '엎드려'는 누운 그림 그대로가 맞아요
+    r = !ok ? BR.stare : s === 4 && BL.cmd[i][0] === "엎드려" ? [BR.win[0], ""] : BR.win; // 4단계 '엎드려'는 누운 그림 그대로가 맞아요
     msg = ok ? L(`'${c}' 성공! 봉군이가 해냈어요.`, `'${c}' worked! Bonggoon did it.`)
              : L(`'${c}' 했더니 봉군이가 가만히 쳐다만 봐요. 다음에 또 해 봐요.`, `You said '${c}', and Bonggoon just stared at you. Try again next time.`); }
   B.n++; B.last = k;
@@ -1059,7 +1060,7 @@ function bPick(k){ if (!bPending) return; bPending = false; const ok = k === "ok
 function bAdd(d, msg, r, cush){
   B.p = Math.max(BOND.T[B.s - 1], B.p + d); // 단계는 내려가지 않아요
   const ns = BOND.T.filter((t) => B.p >= t).length;
-  if (ns > B.s) { B.s = ns; track("친해지기-단계" + ns); msg += "\n" + L(`${ns}단계가 됐어요! `, `Stage ${ns}! `) + BX(BL.intro[ns]); r = null; cush = false; }
+  if (ns > B.s) { B.s = ns; track("친해지기-단계" + ns); msg += "\n" + L(`${ns}단계가 됐어요! `, `Stage ${ns}! `) + BX(BL.intro[ns]); if (r !== BR.win) r = null; cush = false; } // 훈련 성공 그림은 새 단계에서도 보여요
   bSave(); bRender(msg);
   if (cush) bScene(0); // 방석 장면: 다음 행동 때 원래 장면으로 돌아와요
   bReact(r);
@@ -1103,7 +1104,7 @@ $("bShare").onclick = () => {
   try {
     if (!Kakao.isInitialized()) Kakao.init(KAKAO_JS_KEY);
     Kakao.Share.sendDefault({ objectType: "feed",
-      content: { title: L("봉군이랑 친해지기", "Get close to Bonggoon"), description: msg, imageUrl: new URL("img/og.jpg", PAGE_URL).href,
+      content: { title: L("봉군이랑 친해지기", "Shy Bonggoon"), description: msg, imageUrl: new URL("img/og.jpg", PAGE_URL).href,
         imageWidth: 1200, imageHeight: 630, link: { mobileWebUrl: link, webUrl: link } },
       buttons: [{ title: L("나도 친해지기", "Try it too"), link: { mobileWebUrl: link, webUrl: link } }] });
   } catch (e) {

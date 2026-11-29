@@ -18,6 +18,7 @@ const act = (page, name) => page.locator("#bActs").getByRole("button", { name })
 
 test("첫 화면 [봉군이랑 친해지기] → 게임 화면 (1단계, 오늘 5번, 훈련 잠김)", async ({ page }) => {
   await open(page);
+  await expect(page).toHaveTitle("봉군이랑 친해지기"); // 앱 이름
   await expect(page.locator("#start")).toBeHidden();
   await expect(page.locator("#bDay")).toHaveText("친해진 지 1일째");
   await expect(page.locator("#bLeft")).toHaveText("●●●●●");
@@ -166,7 +167,7 @@ test("방석 옮기기: 구석에 웅크린 장면, 다음 행동 때 원래 장
   await page.evaluate(() => { let k = 0; Math.random = () => (k++ % 2 ? 0 : 0.99); });
   await act(page, "쓰다듬기");
   await expect(page.locator("#bSay")).toContainText("구석이 최고래요");
-  await expect(page.locator("#bSay")).toContainText("살며시 쓰다듬었어요"); // 행동 결과가 먼저, 이벤트는 그다음
+  await expect(page.locator("#bSay")).toHaveText(/살며시 쓰다듬었어요.*구석이 최고래요/s); // 행동 결과가 먼저, 이벤트는 그다음
   await expect(page.locator('#bScene img[src$="dog-curl.png"]')).toHaveCount(1);
   await expect(page.locator('#bScene img[src$="cushion.png"]')).toHaveCount(1);
   await expect(page.locator("#bBar")).toHaveAttribute("aria-label", "유대감 2 / 75");
@@ -182,4 +183,21 @@ test("훈련 성공은 +3", async ({ page }) => {
   await expect(page.locator("#bScene")).toHaveClass(/win/); // 숨어 있던 봉군이가 잠깐 앉은 그림으로
   await expect(page.locator("#bScene .win-pose")).toBeVisible();
   await expect(page.locator("#bBar")).toHaveAttribute("aria-label", "유대감 33 / 75");
+});
+
+test("단계가 오르는 훈련 성공: 결과 + 단계 오름 문구, 앉은 그림도 그대로", async ({ page }) => {
+  await open(page, { st: state(3, 48), rnd: 0 });
+  await act(page, "훈련");
+  await expect(page.locator("#bSay")).toHaveText(/'손' 성공!.*4단계가 됐어요!/s);
+  await expect(page.locator("#bScene")).toHaveClass(/s4.*win/);
+  await expect(page.locator("#bScene .bub")).toHaveText("척!");
+});
+
+test("5단계: 반응 도중 하네스가 다시 시작해도 반응이 남지 않아요", async ({ page }) => {
+  await open(page, { st: state(5, 77) });
+  await act(page, "간식 주기");
+  await expect(page.locator("#bScene")).toHaveClass(/r-eat/);
+  await page.evaluate(() => bHarness());
+  await expect(page.locator("#bScene")).not.toHaveClass(/r-eat/);
+  await expect(page.locator("#bScene .bub")).toHaveText("들썩들썩!");
 });
