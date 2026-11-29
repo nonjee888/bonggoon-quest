@@ -1,5 +1,5 @@
 // 토스 미니앱 번들(dist/)에만 들어가요. GitHub Pages 사이트에는 이 파일이 없어서 아무 영향이 없어요.
-import { openURL, getTossShareLink, share } from "@apps-in-toss/web-framework";
+import { openURL, getTossShareLink, share, graniteEvent } from "@apps-in-toss/web-framework";
 
 // GoatCounter 유입 꼬리표: 미니앱 방문은 "toss"로 집계돼요 (?ref=kakao·qr·story 와 같은 자리)
 window.goatcounter = { referrer: "toss" };
@@ -100,4 +100,29 @@ document.addEventListener("DOMContentLoaded", () => {
         : "가족을 기다리는 8살 봉군이와 친해졌어요. 봉군이랑 친해지기, 같이 해 봐요!") + "\n" + link });
     } catch (e) {}
   };
+});
+
+// 앱인토스 심사: 토스 내비게이션 바 뒤로가기와 미니앱 자체 '← 처음 화면으로'가 겹치면 반려돼요 → 자체 버튼은 숨기고 토스 뒤로가기로 대신해요.
+// 친해지기·질문·결과 화면에선 뒤로가기 = 첫 화면으로. 첫 화면에선 구독을 풀어 기본 동작(미니앱 닫기)으로 둬요.
+// 문서: developers-apps-in-toss.toss.im/documentation/common/screen/event.md ("onEvent … 기본 뒤로가기는 차단돼요", unsubscription()으로 해제)
+//       developers-apps-in-toss.toss.im/documentation/sdk/events/graniteevent.md
+document.addEventListener("DOMContentLoaded", () => {
+  const $ = (id) => document.getElementById(id);
+  $("bBack")?.setAttribute("hidden", "");
+  $("home")?.setAttribute("hidden", "");
+  if (!window.ReactNativeWebView) return; // 토스 밖엔 브리지가 없어요
+  const back = () => {
+    if (!$("loader").hidden) return; // 결과 만드는 중(산책 로딩)엔 무시해요
+    if (!$("bond").hidden) $("bBack").click(); // 숨겨도 click()은 원래 동작 그대로
+    else { $("quiz").hidden = true; $("home").click(); } // 질문 중이어도 첫 화면으로 (home이 궁합을 1번부터로 되돌려요)
+  };
+  let off = null;
+  const sync = () => {
+    const home = !$("start").hidden;
+    if (home && off) { off(); off = null; }
+    else if (!home && !off) off = graniteEvent.addEventListener("backEvent", { onEvent: back, onError: () => {} });
+  };
+  new MutationObserver(sync).observe($("start"), { attributes: true, attributeFilter: ["hidden"] });
+  sync(); // 공유 링크(#result-…)로 들어오면 처음부터 결과 화면이에요
+  addEventListener("pagehide", () => off?.());
 });

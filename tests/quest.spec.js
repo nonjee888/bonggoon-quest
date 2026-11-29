@@ -462,10 +462,8 @@ test("토스 빌드(dist) 첫 화면도 같은 제목·버튼 순서", async ({ 
 for (const [name, url, home, again, go] of [
   ["웹", "./", "← 처음 화면으로", "↺ 테스트 다시 하기", "▶ 산책 궁합 알아보기"],
   ["웹 영어", "./?lang=en", "← Back to home", "↺ Take the test again", "▶ Check our walk match"],
-  ["토스 dist", "./dist/", "← 처음 화면으로", "↺ 테스트 다시 하기", "▶ 산책 궁합 알아보기"],
 ]) {
   test(`결과 화면 '처음 화면으로' (${name})`, async ({ page }) => {
-    test.skip(url.includes("dist") && !!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
     await page.goto(url);
     await page.getByRole("button", { name: go }).click();
     for (let q = 0; q < 6; q++) await page.locator("#opts .opt").first().click();
@@ -543,3 +541,66 @@ for (const [lang, url, desc, text, form] of [
     expect(await card.innerText()).not.toContain("DM"); // 보이는 글자에 DM 유도 없음 (숨긴 링크 글자는 제외)
   });
 }
+
+// 앱인토스 심사: 토스 내비게이션 바 뒤로가기와 겹치는 자체 '← 처음 화면으로'(#home·#bBack)는 토스 번들에서만 숨기고,
+// 토스 뒤로가기(graniteEvent backEvent)로 친해지기·질문·결과 → 첫 화면. 첫 화면에선 구독을 풀어 기본(미니앱 닫기)으로.
+// 토스 브리지는 흉내 내요: ReactNativeWebView.postMessage로 구독 요청을 받고, nativeEmitter로 이벤트를 보내요.
+test("웹: 결과·친해지기의 '처음 화면으로' 버튼이 보여요", async ({ page }) => {
+  await page.goto("./");
+  await page.locator("#bondGo").click();
+  await expect(page.locator("#bBack")).toBeVisible();
+  await page.locator("#bBack").click();
+  await page.locator("#go").click();
+  for (let q = 0; q < 6; q++) await page.locator("#opts .opt").first().click();
+  await expect(page.locator("#home")).toBeVisible();
+});
+
+test("토스 빌드(dist): 자체 뒤로가기 버튼 숨김, 토스 뒤로가기로 첫 화면", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  await page.addInitScript(() => {
+    window.__msgs = []; window.__bridgeMethods__ = ["__subscribeAppEvent", "__unsubscribeAppEvent"];
+    window.ReactNativeWebView = { postMessage: (m) => window.__msgs.push(JSON.parse(m)) };
+  });
+  await page.goto("./dist/");
+  const subs = () => page.evaluate(() => {
+    const on = new Set();
+    for (const m of window.__msgs) if (m.type === "bridge") {
+      const a = m.body.args[0];
+      if (m.body.method === "__subscribeAppEvent" && a.method === "backEvent") on.add(a.subscriptionId);
+      if (m.body.method === "__unsubscribeAppEvent") on.delete(a.subscriptionId);
+    }
+    return [...on];
+  });
+  const back = async () => {
+    const [id] = await subs();
+    expect(id, "뒤로가기 구독 중이어야 해요").toBeTruthy();
+    await page.evaluate((subscriptionId) => window.nativeEmitter.emit("postMessage/appsInTossEvent", { subscriptionId, kind: "event" }), id);
+  };
+  const atHome = async () => {
+    await expect(page.locator("#start")).toBeVisible();
+    for (const s of ["#bond", "#quiz", "#result"]) await expect(page.locator(s)).toBeHidden();
+    await expect.poll(subs).toEqual([]); // 첫 화면: 구독 해제 → 토스 기본 뒤로가기(미니앱 닫기)
+  };
+  await expect.poll(subs).toEqual([]);
+
+  // 친해지기
+  await page.locator("#bondGo").click();
+  await expect(page.locator("#bond")).toBeVisible();
+  await expect(page.locator("#bBack")).toBeHidden();
+  await back(); await atHome();
+
+  // 질문 중간 → 첫 화면, 다시 궁합은 1번부터
+  await page.locator("#go").click();
+  await page.locator("#opts .opt").first().click();
+  await back(); await atHome();
+  await page.locator("#go").click();
+  await expect(page.locator("#count")).toHaveText("LV.1");
+
+  // 결과 (산책 로딩 3초 뒤)
+  for (let q = 0; q < 6; q++) await page.locator("#opts .opt").first().click();
+  await expect(page.locator("#result")).toBeVisible({ timeout: 6000 });
+  await expect(page.locator("#home")).toBeHidden();
+  await expect(page.locator("#again")).toBeVisible(); // '다시 하기'는 뒤로가기가 아니라 그대로
+  await back(); await atHome();
+  await expect(page.locator("#profileCta")).toBeVisible();
+});

@@ -120,7 +120,7 @@ for (const url of ["./", "./dist/"]) test(`NEW 표시: 처음엔 보이고, 친�
   await page.goto(url);
   await expect(page.locator("#bondGo .new")).toHaveText("NEW");
   await page.locator("#bondGo").click();
-  await page.locator("#bBack").click();
+  await page.locator("#bBack").dispatchEvent("click"); // 토스 dist에선 버튼이 숨어 있고 토스 뒤로가기가 같은 동작을 불러요
   await expect(page.locator("#bondGo .new")).toHaveCount(0); // 돌아오자마자
   await page.reload();
   await expect(page.locator("#bondGo")).toBeVisible();
