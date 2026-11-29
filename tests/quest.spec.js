@@ -330,6 +330,7 @@ test.describe("한국어가 아닌 브라우저(영어)에서 열었을 때", ()
     await page.goto("./");
     await expect(page.locator("#go")).toHaveText("▶ Check our walk match");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page).toHaveTitle("Shy Bonggoon"); // 영어 앱 이름
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /봉군이/); // 크롤러용 메타는 한국어
     await expect(page.locator(".en-only").first()).toBeHidden(); // 결과 전이라 아직 숨은 결과 화면 안내
     await expect(page.locator("#profileCta .en-only")).toHaveText(/adoption form is written in Korean/);
