@@ -1012,7 +1012,10 @@ $("go").onclick = ()=>{ track("1-테스트시작"); $("start").hidden = true; $(
 const quizReset = ()=>{ i=0; score={w:0,n:0,s:0,g:0}; picks=[]; $("result").hidden=true; $("profileCta").hidden=false; };
 $("again").onclick = ()=>{ quizReset(); $("quiz").hidden=false; show(); $("quiz").scrollIntoView({behavior:"smooth",block:"start"}); };
 // 결과 → 첫 화면(친해지기·산책 궁합·임보 일기). 다시 궁합을 누르면 1번 문제부터
-$("home").onclick = ()=>{ quizReset(); $("start").hidden=false; window.scrollTo({top:0, behavior:"smooth"}); };
+$("home").onclick = ()=>{ quizReset(); $("start").hidden=false; window.scrollTo({top:0, behavior:"smooth"});
+  // 공유 링크(?result=·#result-)로 들어왔어도 새로고침하면 홈이 보이게, 주소에서 결과만 지워요 (lang 등 나머지는 그대로)
+  const u = new URL(location.href); u.searchParams.delete("result"); if (/^#result-/.test(u.hash)) u.hash = "";
+  if (u.href !== location.href) history.replaceState(null, "", u.pathname + u.search + u.hash); };
 
 // 봉군이랑 친해지기: 하루 5번 행동 → 유대감 점수 → 5단계(엔딩). 저장은 localStorage "bond" (막혀 있으면 이번 방문 동안만).
 // 숫자: 매일 5번을 고르게 하면 엔딩까지 8일, 아무거나 누르면 10일 안팎 (5천 번 시뮬레이션 중앙값)

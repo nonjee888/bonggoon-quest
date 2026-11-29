@@ -483,3 +483,19 @@ for (const [name, url, home, again, go] of [
     await expect(page.locator("#count")).toHaveText("LV.1");
   });
 }
+
+// 공유 링크로 들어와 '처음 화면으로' → 주소에서 결과만 지워서 새로고침해도 홈 (다른 꼬리표는 그대로)
+for (const [url, home, left] of [
+  ["./?result=w-94&ref=kakao", "← 처음 화면으로", /\/\?ref=kakao$/],
+  ["./?lang=en#result-n-91", "← Back to home", /\/\?lang=en$/],
+]) {
+  test(`공유 링크 결과 → 처음 화면으로 → 새로고침해도 홈 (${url})`, async ({ page }) => {
+    await page.goto(url);
+    await expect(page.locator("#result")).toBeVisible(); // 공유 링크로 처음 들어오면 결과 그대로
+    await page.getByRole("button", { name: home, exact: true }).click();
+    await expect(page).toHaveURL(left);
+    await page.reload();
+    await expect(page.locator("#result")).toBeHidden();
+    await expect(page.locator("#go")).toBeVisible();
+  });
+}
