@@ -78,3 +78,32 @@ test("토스 빌드(dist): 일기 인스타 링크를 만들지 않음", async (
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await photoGap(page)).toBe(24); // 링크 없는 사진도 아래 24px
 });
+
+// 토스 빌드: 일기 카드 맨 아래 인스타 안내 글자 (누를 수 없음, @im.bonggoon 줄바꿈 없음, 위 간격 24px). 웹엔 없음
+for (const [lang, url, text] of [
+  ["ko", "./dist/", "봉군이의 인스타그램 @im.bonggoon"],
+  ["en", "./dist/?lang=en", "Bonggoon's Instagram @im.bonggoon"],
+]) {
+  test(`토스 빌드(dist): 일기 카드 맨 아래 인스타 안내 글자 (${lang})`, async ({ page }) => {
+    test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto(url);
+    const last = page.locator("#diary > :last-child");
+    await expect(last).toHaveText(text);
+    await expect(last).toHaveJSProperty("tagName", "P");
+    await expect(last.locator("a, button")).toHaveCount(0);
+    await expect(last.locator("span")).toHaveCSS("white-space", "nowrap");
+    const gap = await page.evaluate(() => {
+      const kids = [...document.querySelectorAll("#diary > *")].filter((e) => e.offsetParent);
+      const [a, b] = kids.slice(-2);
+      return Math.round(b.getBoundingClientRect().top - a.getBoundingClientRect().bottom);
+    });
+    expect(gap).toBe(24);
+    expect(await page.locator("#diary").innerText()).not.toContain("게임");
+  });
+}
+
+test("웹: 일기 카드에 인스타 안내 글자 없음", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator("#diary")).not.toContainText("@im.bonggoon");
+});
