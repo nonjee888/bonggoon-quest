@@ -52,6 +52,8 @@ test("1단계에서는 간식을 안 먹어요 (유대감 그대로)", async ({ 
   await open(page);
   await act(page, "간식 주기");
   await expect(page.locator("#bSay")).toContainText("쳐다보지도 않아요");
+  await expect(page.locator("#bScene .bub")).toHaveText("킁…"); // 거절에 맞는 말풍선
+  await expect(page.locator("#bScene")).toHaveClass(/r-turn/);
   await expect(page.locator("#bBar")).toHaveAttribute("aria-label", "유대감 0 / 75");
 });
 
@@ -95,8 +97,9 @@ test("5단계 엔딩: 문구 + 자랑하기 + 봉군이 인스타 링크 (웹)",
   await open(page, { st: state(5, 80) });
   await expect(page.locator("#bStage")).toHaveText("5단계 · 같이 나가요");
   const end = page.locator("#bEnd");
-  await expect(end).toContainText("봉군이는 아직 꼬리를 흔들지 않아요.");
-  await expect(end).toContainText("천천히 마음을 열어 줄 가족을 기다려요.");
+  await expect(end).toContainText("봉군이는 아직 우리에게 꼬리를 흔들지는 않아요.");
+  await expect(end).toContainText("그치만 산책가자고 하네스를 들면, 무서워서 벌벌 떨면서도 엉덩이를 들썩거려요.");
+  await expect(end).toContainText("천천히 봉군이의 마음을 열어 줄 가족을 기다려요.");
   await expect(end.getByRole("button", { name: "친구에게 자랑하기" })).toBeVisible();
   await expect(end.getByRole("link", { name: "봉군이 인스타 @im.bonggoon" })).toHaveAttribute("href", "https://www.instagram.com/im.bonggoon/");
 });
@@ -152,6 +155,7 @@ test("단계가 오르는 행동에는 실수 이벤트가 끼어들지 않아�
   await open(page, { st: state(1, 9), rnd: 0 });
   await act(page, "쓰다듬기");
   await expect(page.locator("#bSay")).toContainText("2단계가 됐어요!");
+  await expect(page.locator("#bSay")).toContainText("살며시 쓰다듬었어요"); // 방금 한 행동 결과도 같이
   await expect(page.locator("#bChoice")).toBeHidden();
   await expect(page.locator("#bActs button:enabled")).toHaveCount(2);
 });
@@ -162,7 +166,9 @@ test("방석 옮기기: 구석에 웅크린 장면, 다음 행동 때 원래 장
   await page.evaluate(() => { let k = 0; Math.random = () => (k++ % 2 ? 0 : 0.99); });
   await act(page, "쓰다듬기");
   await expect(page.locator("#bSay")).toContainText("구석이 최고래요");
+  await expect(page.locator("#bSay")).toContainText("살며시 쓰다듬었어요"); // 행동 결과가 먼저, 이벤트는 그다음
   await expect(page.locator('#bScene img[src$="dog-curl.png"]')).toHaveCount(1);
+  await expect(page.locator('#bScene img[src$="cushion.png"]')).toHaveCount(1);
   await expect(page.locator("#bBar")).toHaveAttribute("aria-label", "유대감 2 / 75");
   await page.evaluate(() => { Math.random = () => 0.99; });
   await act(page, "간식 주기");
@@ -173,5 +179,7 @@ test("훈련 성공은 +3", async ({ page }) => {
   await open(page, { st: state(3, 30), rnd: 0 });
   await act(page, "훈련");
   await expect(page.locator("#bSay")).toContainText("'손' 성공!");
+  await expect(page.locator("#bScene")).toHaveClass(/win/); // 숨어 있던 봉군이가 잠깐 앉은 그림으로
+  await expect(page.locator("#bScene .win-pose")).toBeVisible();
   await expect(page.locator("#bBar")).toHaveAttribute("aria-label", "유대감 33 / 75");
 });

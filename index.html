@@ -141,7 +141,7 @@ p{margin:0}
 .sign .toast{color:var(--grass-dark);min-height:0}
 .sign .toast:empty{display:none}
 .btn.kakao{background:#FEE500;box-shadow:inset -5px -5px 0 #C9B400,inset 5px 5px 0 #FFF27A,4px 4px 0 rgba(0,0,0,.3)}
-.again{appearance:none;align-self:center;background:none;border:0;cursor:pointer;font-family:var(--display);font-size:20px;color:#fff;
+.again{appearance:none;align-self:center;background:var(--grass);border:0;cursor:pointer;font-family:var(--display);font-size:20px;color:#fff;
   text-shadow:2px 2px 0 var(--grass-dark);padding:8px 12px;text-decoration:underline;text-underline-offset:4px}
 .again:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
 
@@ -180,7 +180,7 @@ p{margin:0}
 .bhead .dots{font-size:16px;letter-spacing:2px;color:var(--accent-lo)}
 .bbar i{background:linear-gradient(90deg,var(--gold) calc(var(--f,0) * 100%),var(--sign-lo) 0)}
 .bstage{font-size:24px}
-.say{font-weight:700;background:var(--sign-hi);border:3px solid var(--ink);padding:10px 12px;min-height:3.2em}
+.say{white-space:pre-line;font-weight:700;background:var(--sign-hi);border:3px solid var(--ink);padding:10px 12px;min-height:3.2em}
 .rest{font-weight:700;color:var(--accent-lo)}
 .bacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bacts .opt{flex-direction:column;justify-content:center;gap:4px;text-align:center;font-size:14px;padding:10px 4px;line-height:1.3}
@@ -192,19 +192,28 @@ p{margin:0}
 .scene img{position:absolute;image-rendering:pixelated;max-width:none}
 .scene .shake{animation:shake .16s steps(2) infinite}@keyframes shake{0%{transform:translateX(-1px)}100%{transform:translateX(1px)}}
 .scene .breath{animation:br 2.4s steps(4) infinite;transform-origin:50% 100%}@keyframes br{50%{transform:scaleY(1.025)}}
-.scene .dog.r-flinch{animation:fl .45s steps(3)}@keyframes fl{30%{transform:translate(8px,3px) scaleY(.94)}}
-.scene .dog.r-freeze{animation:fr .6s steps(2)}@keyframes fr{30%,70%{transform:scale(.96,1.03)}}
-.scene .bub{position:absolute;left:8%;top:10%;background:#fff;border:3px solid var(--ink);padding:2px 7px;font:900 15px var(--display);color:var(--ink);opacity:0}
+@keyframes fl{30%{transform:translate(8px,3px) scaleY(.94)}}@keyframes fr{30%,70%{transform:scale(.96,1.03)}}
+@keyframes tn{15%,85%{transform:scaleX(-1)}}@keyframes et{50%{transform:translateY(4%) scaleY(.97)}}
+/* 말풍선: 장면마다 벽 액자를 피해 봉군이 머리 근처 빈 벽에 */
+.scene .bub{position:absolute;left:28%;top:31%;background:#fff;border:3px solid var(--ink);padding:2px 7px;font:900 15px var(--display);color:var(--ink);opacity:0}
 .scene .bub.on{opacity:1}
 .scene .z{position:absolute;top:22%;left:62%;font:900 18px monospace;color:var(--ink);font-style:normal;animation:zz 2.4s steps(6) infinite}.scene .z2{animation-delay:1.2s;font-size:13px}
 @keyframes zz{0%{transform:translate(0,0);opacity:0}30%{opacity:1}100%{transform:translate(12px,-22px);opacity:0}}
-.scene .dog5{left:60%;bottom:36%;height:34%}
+.scene .dog5{left:60%;bottom:36%;height:34%}.scene .dog5.sit{clip-path:inset(0 9% 0 0)}
 .scene .dog5.stand{visibility:hidden}
 .s5.up .dog5.sit{visibility:hidden}.s5.up .dog5.stand{visibility:visible}
 .s5.go .dog5{animation:shake .16s steps(2) infinite}
 .scene .harness{left:-2%;top:6%;height:52%;transform:translateX(-110%);transition:transform .35s steps(4)}
 .s5.go .harness{transform:translateX(0)}
-.s3 .bub,.s4 .bub,.s5 .bub{left:auto;right:6%;top:8%}
+.s0 .bub{left:66%;top:42%}.s2 .bub{left:59%;top:34%}
+.s3 .bub,.s4 .bub,.s5 .bub{left:auto;right:6%;top:3%}.s5 .bub{top:1%}
+/* 행동 반응 (scene class): 움찔·굳음·고개 돌림·냠냠 */
+.scene.r-flinch .dog{animation:fl .45s steps(3)}.scene.r-freeze .dog{animation:fr .6s steps(2)}
+.scene.r-turn .dog{animation:tn 1s steps(1)}.scene.r-eat .dog{animation:et .35s steps(2) 3;transform-origin:50% 100%}
+/* 훈련 성공: 숨거나 누워 있던 봉군이가 잠깐 앉은 자세로, 5단계는 앉은 그림으로 */
+.scene .win-pose{visibility:hidden;height:34%;clip-path:inset(0 9% 0 0)}.s3 .win-pose{left:10%;bottom:20%}.s4 .win-pose{left:38%;bottom:30%}
+.scene.win .win-pose{visibility:visible}.scene.s3.win .d3,.scene.s3.win .d3h,.scene.s4.win .d4,.s4.win .z{visibility:hidden}
+.s5.win .dog5.stand{visibility:hidden}.s5.win .dog5.sit{visibility:visible}
 /* 3단계: 다른 단계와 크기가 비슷해 보이게 30% → 36% */
 .scene .d3{bottom:34%;height:36%}
 .scene .d3.away{left:62%}.scene .d3.peek{left:38%;visibility:hidden}
@@ -307,10 +316,10 @@ p{margin:0}
     </div>
     <div class="sign" id="bEnd" hidden>
       <span class="tag">ENDING</span>
-      <p class="bend" data-en="Bonggoon still doesn't wag his tail.&lt;br&gt;But when you pick up the harness,&lt;br&gt;he trembles with fear, yet his bottom bounces up and down.&lt;br&gt;He's waiting for a family who'll let him open up slowly.">봉군이는 아직 꼬리를 흔들지 않아요.<br>그래도 하네스를 들면,<br>무서워 떨면서도 엉덩이를 들썩여요.<br>천천히 마음을 열어 줄 가족을 기다려요.</p>
+      <p class="bend" data-en="Bonggoon doesn't wag his tail at us yet.&lt;br&gt;But when we pick up the harness for a walk, he trembles with fear and still can't keep his bottom on the floor.&lt;br&gt;We're waiting for a family who will slowly open his heart.">봉군이는 아직 우리에게 꼬리를 흔들지는 않아요.<br>그치만 산책가자고 하네스를 들면, 무서워서 벌벌 떨면서도 엉덩이를 들썩거려요.<br>천천히 봉군이의 마음을 열어 줄 가족을 기다려요.</p>
       <button class="btn" id="bShare" type="button" data-en="Show off to a friend">친구에게 자랑하기</button>
       <span class="toast" id="bToast" role="status"></span>
-      <a class="btn alt" id="bInsta" href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Bonggoon on Instagram @im.bonggoon">봉군이 인스타 @im.bonggoon</a>
+      <a class="btn alt" id="bInsta" href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Instagram @im.bonggoon">봉군이 인스타 @im.bonggoon</a>
     </div>
     <button class="again" id="bBack" type="button" data-en="← Back to start">← 처음 화면으로</button>
   </section>
@@ -935,7 +944,7 @@ const BL = {
   name: [, ["벽에 붙은 봉군이", "Glued to the Wall"], ["조심조심", "Ever So Carefully"], ["슬쩍 지켜보기", "Sneaky Lookout"], ["나른한 봉군이", "Lazy Bonggoon"], ["같이 나가요", "Let's Go Out"]],
   intro: [,
     ["봉군이가 벽에 딱 붙어 있어요. 손만 뻗어도 움찔해요.", "Bonggoon is glued to the wall. Even reaching out makes him flinch."],
-    ["봉군이가 조심조심 지켜봐요. 꼬리는 아직 돌돌 말려 있어요.", "Bonggoon is watching you, very carefully. His tail is still tucked tight."],
+    ["봉군이가 조심조심 지켜봐요. 꼬리는 바닥에 축 늘어뜨리고, 몸은 아직 뻣뻣하게 굳어 있어요.", "Bonggoon is watching you, very carefully. His tail lies limp on the floor, and his body is still stiff as a board."],
     ["화분 뒤에서 얼굴만 쑤욱 내밀고 쳐다봐요. 눈이 마주치면 쏙 숨어요.", "He pokes just his face out from behind the plant to watch you. Meet his eyes and he ducks away."],
     ["봉군이가 소파에서 늘어지게 자요. 가끔 깨서 나른하게 쳐다봐요.", "Bonggoon is sprawled out asleep on the sofa. Now and then he wakes and gives you a sleepy look."],
     ["하네스를 들면 떨면서도 일어났다 앉았다 해요. 같이 나가겠다는 뜻이에요.", "Pick up the harness and he trembles, yet stands up, sits down, stands up again. That means he's coming along."]],
@@ -956,22 +965,30 @@ const BL = {
   acc: ["앗, 봉군이가 바닥에 쉬를 했어요. 어떻게 할까요?", "Uh-oh, Bonggoon peed on the floor. What will you do?"],
   ok: ["괜찮다고 말해 주고 조용히 치웠어요. 봉군이 몸이 조금 풀렸어요.", "You told him it's okay and quietly cleaned up. Bonggoon relaxed a little."],
   scold: ["봉군이가 꼬리를 말고 벽 쪽으로 숨어 버렸어요.", "Bonggoon tucked his tail and hid by the wall."],
-  cush: ["방석을 가운데로 옮겨 줬어요. 그런데 봉군이는 방석에 안 올라가고, 방석 옆 구석에 동그랗게 웅크렸어요. 역시 구석이 최고래요.",
-         "You moved his cushion to the middle of the room. But Bonggoon didn't get on it. He curled up in the corner next to it instead. Corners are the best, apparently."],
+  cush: ["방석을 가운데로 옮겨 줬어요. 그런데 봉군이는 방석에 안 올라가고, 빈 구석에 동그랗게 웅크렸어요. 역시 구석이 최고래요.",
+         "You moved his cushion to the middle of the room. But Bonggoon didn't get on it. He curled up in the empty corner instead. Corners are the best, apparently."],
 };
 const BX = (a) => L(a[0], a[1]);
 // 장면: 배경 + 봉군이 레이어 (src 이름은 img/bond/○○.png), 누르거나 행동하면 반응
 const BSCENE = [
-  { bg: "bg3", bub: ["…", "…"], html: '<img src="dog-curl" style="left:37%;bottom:36%;width:28%">' }, // 방석 옮기기 이벤트
+  { bg: "bg1", bub: ["…", "…"], html: '<img src="cushion" style="left:22%;bottom:12%;width:36%"><img class="dog" src="dog-curl" style="left:62%;bottom:24%;width:30%">' }, // 방석 옮기기 이벤트: 방석은 가운데, 봉군이는 빈 구석
   { bg: "bg1", bub: ["움찔!", "Flinch!"], html: '<img class="dog shake" src="dog1" style="left:50%;bottom:24%;width:38%">' },
   { bg: "bg1", bub: ["…!", "…!"], html: '<img class="dog breath" src="dog2" style="left:36%;bottom:11%;width:40%">' },
-  { bg: "bg3", bub: ["쏙!", "Duck!"], html: '<img class="d3 away" src="dog3-away"><img class="d3 peek" src="dog3-peek"><img class="plant" src="plant"><img class="d3h" src="dog3-peek">' },
-  { bg: "bg4", bub: ["하암…", "Yaaawn…"], html: '<img class="d4 sleep" src="dog4-sleep"><img class="d4 yawn" src="dog4-yawn"><i class="z">Z</i><i class="z z2">z</i>' },
-  { bg: "bg3", bub: ["들썩들썩!", "Bounce, bounce!"], html: '<img class="dog5 sit" src="dog5-sit"><img class="dog5 stand" src="dog5-stand"><img class="harness" src="harness">' },
+  { bg: "bg3", bub: ["쏙!", "Duck!"], html: '<img class="dog d3 away" src="dog3-away"><img class="dog d3 peek" src="dog3-peek"><img class="plant" src="plant"><img class="d3h" src="dog3-peek"><img class="win-pose" src="dog5-sit">' },
+  { bg: "bg4", bub: ["하암…", "Yaaawn…"], html: '<img class="dog d4 sleep" src="dog4-sleep"><img class="dog d4 yawn" src="dog4-yawn"><i class="z">Z</i><i class="z z2">z</i><img class="win-pose" src="dog5-sit">' },
+  { bg: "bg3", bub: ["들썩들썩!", "Bounce, bounce!"], html: '<img class="dog dog5 sit" src="dog5-sit"><img class="dog dog5 stand" src="dog5-stand"><img class="harness" src="harness">' },
 ];
+// 행동 결과별 반응 [말풍선, 장면 class]. 장면을 그냥 누르면 위 단계 기본 반응
+const BR = {
+  flinch: [["움찔!", "Flinch!"], "r-flinch"], sniff: [["킁…", "Sniff…"], "r-turn"],
+  nom: [["냠", "Nom"], "r-eat"], lick: [["할짝", "Lick"], "r-eat"],
+  win: [["척!", "Ta-da!"], "win"], stare: [["…?", "…?"], ""],
+  oops: [["앗…", "Oops…"], ""], phew: [["휴…", "Phew…"], "r-freeze"],
+};
+const REACTS = ["r-flinch", "r-freeze", "r-turn", "r-eat", "win", "caught", "y"];
 const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let B = null, bPending = false, bShown = 0, bTimers = [];
-const bAfter = (f, ms) => { const id = setTimeout(() => { bTimers = bTimers.filter((x) => x !== id); f(); }, ms); bTimers.push(id); };
+let B = null, bPending = false, bShown = 0, bTimers = [], bRt = 0;
+const bAfter = (f, ms) => { const id = setTimeout(() => { bTimers = bTimers.filter((x) => x !== id); f(); }, ms); bTimers.push(id); return id; };
 const bClear = () => { bTimers.forEach(clearTimeout); bTimers = []; }; // clearTimeout은 setInterval도 멈춰요
 function bScene(s){
   bClear(); bShown = s;
@@ -981,9 +998,9 @@ function bScene(s){
   sc.lastChild.textContent = BX(d.bub);
   sc.setAttribute("aria-label", BX(s ? BL.intro[s] : BL.cush));
   if (STILL) { if (s === 5) sc.classList.add("go"); return; } // 움직임 줄이기: 하네스 든 장면만 멈춰서 보여 줘요
-  if (s === 3) bTimers.push(setInterval(() => { if (sc.classList.contains("caught")) return;
+  if (s === 3) bTimers.push(setInterval(() => { if (bBusy()) return;
     sc.classList.add("out"); bAfter(() => sc.classList.remove("out"), 1600); }, 3200)); // 가끔 얼굴만 쑤욱
-  if (s === 4) bTimers.push(setInterval(bReact, 5200)); // 자다가 가끔 하품
+  if (s === 4) bTimers.push(setInterval(() => bReact(), 5200)); // 자다가 가끔 하품
   if (s === 5) bHarness();
 }
 // 5단계: 하네스 등장 → 일어났다 앉았다 반복(떨면서) → 하네스 퇴장, 계속 되풀이
@@ -995,16 +1012,21 @@ function bHarness(){
   bAfter(() => { sc.classList.remove("go", "up"); u.classList.remove("on"); }, 5600);
   bAfter(bHarness, 7600);
 }
-function bReact(){
-  const sc = $("bScene"), s = bShown, u = sc.querySelector(".bub"), dog = sc.querySelector(".dog");
-  if (!u || s === 4 && sc.classList.contains("y")) return;
-  if (s === 5) { if (!STILL) bHarness(); return; }
-  if (s === 3) sc.classList.replace("out", "caught") || sc.classList.add("caught");
-  if (s === 4) sc.classList.add("y");
-  const r = s === 1 ? "r-flinch" : "r-freeze";
-  if (dog) { dog.classList.remove(r); void dog.offsetWidth; dog.classList.add(r); }
-  u.classList.add("on");
-  bAfter(() => { u.classList.remove("on"); sc.classList.remove("caught", "y"); dog?.classList.remove(r); }, 1400);
+const bBusy = () => REACTS.some((c) => $("bScene").classList.contains(c));
+// r 없음 = 장면을 누름(단계 기본 반응), r = BR.○○ = 방금 한 행동의 결과
+function bReact(r){
+  const sc = $("bScene"), s = bShown, u = sc.querySelector(".bub");
+  if (!u) return;
+  if (!r) {
+    if (bBusy()) return; // 반응 중이면 (자다가 하품하는 타이머 포함) 끼어들지 않아요
+    if (s === 5) { if (!STILL) bHarness(); return; }
+    r = [BSCENE[s].bub, s === 1 ? "r-flinch" : s === 3 ? "caught" : s === 4 ? "y" : "r-freeze"];
+  }
+  clearTimeout(bRt); sc.classList.remove(...REACTS, "out"); void sc.offsetWidth;
+  if (r[1]) sc.classList.add(r[1]);
+  u.textContent = BX(r[0]); u.classList.add("on");
+  bRt = bAfter(() => { sc.classList.remove(...REACTS); u.textContent = BX(BSCENE[s].bub);
+    if (!sc.classList.contains("go")) u.classList.remove("on"); }, 1400); // 5단계 하네스 들썩 중이면 그 말풍선은 그대로
 }
 function bLoad(){
   const today = kstDay();
@@ -1017,27 +1039,30 @@ function bSave(){ try { localStorage.setItem("bond", JSON.stringify(B)); } catch
 function bAct(k){
   bLoad();
   if (B.n >= BOND.DAY || bPending || (k === "train" && B.s < 3)) return bRender();
-  const s = B.s; let d, msg, rush = false;
-  if (k === "pet") { rush = s <= 2 && B.last === "pet"; d = rush ? BOND.RUSH : BOND.PET; msg = BX(rush ? BL.rush : BL.pet[s]); }
-  else if (k === "treat") { d = s === 1 ? 0 : BOND.TREAT; msg = BX(BL.treat[s]); }
-  else { const c = BX(BL.cmd[Math.floor(Math.random() * 3)]), ok = Math.random() < BOND.TRAIN_P[s];
+  const s = B.s; let d, msg, r, rush = false;
+  if (k === "pet") { rush = s <= 2 && B.last === "pet"; d = rush ? BOND.RUSH : BOND.PET; msg = BX(rush ? BL.rush : BL.pet[s]);
+    r = rush || s === 1 ? BR.flinch : s === 5 ? BR.lick : null; } // 2~4단계는 장면 기본 반응(굳음·쏙·하품)이 문구와 맞아요
+  else if (k === "treat") { d = s === 1 ? 0 : BOND.TREAT; msg = BX(BL.treat[s]); r = s === 1 ? BR.sniff : BR.nom; }
+  else { const i = Math.floor(Math.random() * 3), c = BX(BL.cmd[i]), ok = Math.random() < BOND.TRAIN_P[s];
     d = ok ? BOND.TRAIN_OK : BOND.TRAIN_NO;
+    r = !ok ? BR.stare : s === 4 && i === 2 ? [BR.win[0], ""] : BR.win; // 4단계 '엎드려'는 누운 그림 그대로가 맞아요
     msg = ok ? L(`'${c}' 성공! 봉군이가 해냈어요.`, `'${c}' worked! Bonggoon did it.`)
              : L(`'${c}' 했더니 봉군이가 가만히 쳐다만 봐요. 다음에 또 해 봐요.`, `You said '${c}', and Bonggoon just stared at you. Try again next time.`); }
   B.n++; B.last = k;
   // 이벤트는 단계가 오르지 않는 1·2단계 행동에서만 (단계 오름 문구에 가려지지 않게)
   let cush = false; const ev = s <= 2 && k !== "train" && B.p + d < BOND.T[s];
-  if (ev && B.acc !== B.day && Math.random() < BOND.ACC_P) { B.acc = B.day; bPending = true; msg += " " + BX(BL.acc); }
-  else if (ev && !rush && B.cush !== B.day && Math.random() < BOND.CUSH_P) { B.cush = B.day; cush = true; msg = BX(BL.cush); }
-  bAdd(d, msg);
-  if (cush && B.s === s) bScene(0); // 다음 행동 때 원래 장면으로 돌아와요
+  if (ev && B.acc !== B.day && Math.random() < BOND.ACC_P) { B.acc = B.day; bPending = true; msg += " " + BX(BL.acc); r = BR.oops; }
+  else if (ev && !rush && B.cush !== B.day && Math.random() < BOND.CUSH_P) { B.cush = B.day; cush = true; msg += " " + BX(BL.cush); r = null; }
+  bAdd(d, msg, r, cush); // 행동 결과 문구 뒤에 이벤트 문구를 이어 붙여 둘 다 보여요
 }
-function bPick(k){ if (!bPending) return; bPending = false; bAdd(k === "ok" ? BOND.ACC_OK : BOND.ACC_SCOLD, BX(k === "ok" ? BL.ok : BL.scold)); }
-function bAdd(d, msg){
+function bPick(k){ if (!bPending) return; bPending = false; const ok = k === "ok"; bAdd(ok ? BOND.ACC_OK : BOND.ACC_SCOLD, BX(ok ? BL.ok : BL.scold), ok ? BR.phew : BR.flinch); }
+function bAdd(d, msg, r, cush){
   B.p = Math.max(BOND.T[B.s - 1], B.p + d); // 단계는 내려가지 않아요
   const ns = BOND.T.filter((t) => B.p >= t).length;
-  if (ns > B.s) { B.s = ns; track("친해지기-단계" + ns); msg = L(`${ns}단계가 됐어요! `, `Stage ${ns}! `) + BX(BL.intro[ns]); }
-  bSave(); bRender(msg); bReact();
+  if (ns > B.s) { B.s = ns; track("친해지기-단계" + ns); msg += "\n" + L(`${ns}단계가 됐어요! `, `Stage ${ns}! `) + BX(BL.intro[ns]); r = null; cush = false; }
+  bSave(); bRender(msg);
+  if (cush) bScene(0); // 방석 장면: 다음 행동 때 원래 장면으로 돌아와요
+  bReact(r);
 }
 function bRender(msg){
   const left = BOND.DAY - B.n, days = Math.max(1, Math.round((Date.parse(B.day) - Date.parse(B.d0)) / 864e5) + 1), max = BOND.T[4];
@@ -1067,7 +1092,7 @@ $("bondGo").onclick = bOpen;
 $("bBack").onclick = () => { bClear(); bShown = 0; $("bond").hidden = true; $("start").hidden = false; $("start").scrollIntoView({ behavior: "smooth", block: "start" }); };
 $("bActs").onclick = (e) => { const b = e.target.closest("button"); if (b) bAct(b.dataset.act); };
 $("bChoice").onclick = (e) => { const b = e.target.closest("button"); if (b) bPick(b.dataset.pick); };
-$("bScene").onclick = bReact;
+$("bScene").onclick = () => bReact();
 // 화면을 켜 둔 채 한국 날짜가 바뀌어도, 다시 볼 때 오늘 횟수가 새로 채워져요
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("bond").hidden && !bPending) { bLoad(); bRender(); } });
 // 친구에게 자랑하기 (웹: 카카오톡 공유, 안 되면 문구 복사). 토스 미니앱은 toss/entry.js가 토스 공유로 바꿔요
