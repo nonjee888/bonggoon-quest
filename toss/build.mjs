@@ -20,4 +20,7 @@ writeFileSync("dist/index.html", out);
 await build({ entryPoints: ["toss/entry.js"], bundle: true, minify: true, format: "iife", target: "es2018", outfile: "dist/toss.js",
   // 상위 폴더에 Yarn PnP 파일(.pnp.cjs)이 있으면 esbuild가 node_modules를 못 찾아요 → Node 방식으로 직접 찾게 해요
   plugins: [{ name: "node-resolve", setup: (b) => b.onResolve({ filter: /^[^./]/ }, (a) => ({ path: createRequire(a.importer).resolve(a.path) })) }] });
+// 출시 체크: 광고 그룹 ID가 아직 문서의 테스트용이면 크게 알려요 (빌드는 계속)
+const adId = readFileSync("toss/entry.js", "utf8").match(/const AD_GROUP_ID = "([^"]*)"/)?.[1] ?? "";
+if (adId.startsWith("ait-ad-test")) console.warn(`\n\x1b[43m\x1b[30m ⚠ AD_GROUP_ID가 테스트용(${adId})이에요 \x1b[0m\n출시할 번들이면 toss/entry.js의 AD_GROUP_ID를 콘솔에서 만든 운영 광고 그룹 ID로 바꿔 주세요. 테스트용 ID로는 실제 광고·수익이 없어요.\n`);
 console.log("dist/ 준비 완료");

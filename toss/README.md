@@ -24,6 +24,6 @@ npm run build:toss   # → dist/ + bonggoon-quest.ait
 2. 앱 등록: 앱 유형 **비게임**, 앱 이름(국문 '봉군이랑 친해지기' / 영문 'Shy Bonggoon', 15자 이내 명사형), `appName`(한 번 정하면 못 바꿔요), 로고 600×600 PNG(봉군이 얼굴 OK, 사람 얼굴 X), 썸네일 1932×828, 세로 스크린샷 636×1048, 카테고리, 설명, '앱 내 기능' = 산책 궁합 테스트
    - `appName`이 `bonggoon-quest`가 아니면 `apps-in-toss.config.ts`의 `appName`만 바꿔 주세요.
 3. 앱 정보 검토 요청 → 승인 대기
-4. `npm run build:toss` → 콘솔 '출시하기'에 `bonggoon-quest.ait` 업로드 (또는 `npx ait deploy`. API 키는 오너가 직접 입력)
+4. `toss/entry.js` 맨 위 `AD_GROUP_ID`를 콘솔에서 만든 **운영** 보상형 광고 그룹 ID로 바꾸기 (테스트용 `ait-ad-test-…`이면 빌드 때 경고가 떠요) → `npm run build:toss` → 콘솔 '출시하기'에 `bonggoon-quest.ait` 업로드 (또는 `npx ait deploy`. API 키는 오너가 직접 입력)
 5. 콘솔 QR(`intoss-private://`)로 토스 앱에서 직접 테스트 (최소 1번 해야 검토 요청이 돼요)
 6. 출시 검토 요청 → 승인되면 출시

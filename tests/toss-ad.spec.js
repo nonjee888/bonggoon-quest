@@ -8,7 +8,7 @@ const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const state = (n, extra = {}) => ({ d0: today(), day: today(), n, p: 30, s: 3, last: "", acc: "", ...extra });
 const AD = "ait-ad-test-rewarded-id";
 
-async function open(page, { url = "./dist/", toss = true, st = state(5) } = {}) {
+async function open(page, { url = "./dist/", toss = true, st = state(5), init = null } = {}) {
   await page.addInitScript(([toss, st]) => {
     if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("bond", JSON.stringify(st)); }
     // GoatCounter: toss.js가 window.goatcounter를 덮어써도 count는 남게
@@ -20,6 +20,7 @@ async function open(page, { url = "./dist/", toss = true, st = state(5) } = {}) 
     window.__appsInTossConstants = { isLoadFullScreenAdSupported: true, isShowFullScreenAdSupported: true };
     window.ReactNativeWebView = { postMessage: (m) => window.__msgs.push(JSON.parse(m)) };
   }, [toss, st]);
+  if (init) await page.addInitScript(init);
   await page.goto(url);
   await page.locator("#bondGo").click();
   await expect(page.locator("#bond")).toBeVisible();
@@ -87,17 +88,18 @@ test("토스: 5번 다 쓰면 광고 버튼, 보상 이벤트가 와야 1번 추
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("bond")))).toMatchObject({ n: 5, adN: 1, adDay: today() });
 });
 
-for (const [name, finish] of [
-  ["중간에 닫기", (page, id) => emit(page, id, "event", { type: "dismissed" })],
-  ["표시 실패", (page, id) => emit(page, id, "event", { type: "failedToShow" })],
-  ["오류", (page, id) => emit(page, id, "error", { __instanceof: "Error", name: "Error", message: "x" })],
+const NOT_WATCHED = "광고를 끝까지 보지 않았어요. 내일 또 만나요", LOAD_FAIL = "광고를 불러오지 못했어요. 내일 또 만나요";
+for (const [name, finish, msg] of [
+  ["중간에 닫기", (page, id) => emit(page, id, "event", { type: "dismissed" }), NOT_WATCHED],
+  ["표시 실패", (page, id) => emit(page, id, "event", { type: "failedToShow" }), LOAD_FAIL],
+  ["오류", (page, id) => emit(page, id, "error", { __instanceof: "Error", name: "Error", message: "x" }), LOAD_FAIL],
 ]) {
   test(`토스: 광고 ${name}면 보상 없이 '내일 또 만나요'`, async ({ page }) => {
     await open(page);
     await loaded(page);
     const id = await show(page);
     await finish(page, id);
-    await expect(page.locator("#bSay")).toHaveText("광고를 끝까지 보지 않았어요. 내일 또 만나요");
+    await expect(page.locator("#bSay")).toHaveText(msg, { timeout: 4000 }); // 닫기는 늦은 보상을 2초 기다려요
     await expect(page.locator("#bRest")).toBeVisible();
     await expect(page.locator("#bLeft")).toHaveText("○○○○○");
     await expect(page.locator("#bActs button:enabled")).toHaveCount(0);
@@ -105,6 +107,113 @@ for (const [name, finish] of [
     expect(await ev(page)).not.toContain("친해지기-광고보상");
   });
 }
+
+const reward = (page, id) => emit(page, id, "event", { type: "userEarnedReward", data: { unitType: "visit", unitAmount: 1 } });
+const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("bond")));
+const yesterday = () => new Date(Date.now() + 9 * 36e5 - 864e5).toISOString().slice(0, 10);
+
+test("토스: 미리 불러오기는 오늘 2번 남았을 때부터", async ({ page }) => {
+  await open(page, { st: state(2) });
+  await page.waitForTimeout(300);
+  expect(await sub(page, "loadFullScreenAd")).toHaveLength(0);
+  await page.locator("#bActs").getByRole("button", { name: "쓰다듬기" }).click();
+  await expect.poll(() => sub(page, "loadFullScreenAd")).toHaveLength(1);
+});
+
+test("토스: 닫기(dismissed) 뒤에 보상이 와도 1번 추가", async ({ page }) => {
+  await open(page);
+  await loaded(page);
+  const id = await show(page);
+  await emit(page, id, "event", { type: "dismissed" });
+  await reward(page, id);
+  await expect(page.locator("#bSay")).toHaveText("오늘 봉군이를 1번 더 만날 수 있어요");
+  await page.waitForTimeout(2500); // 2초 뒤 정리돼도 '끝까지 보지 않았어요'로 바뀌지 않아요
+  await expect(page.locator("#bSay")).toHaveText("오늘 봉군이를 1번 더 만날 수 있어요");
+  expect(await saved(page)).toMatchObject({ n: 4, adN: 1 });
+});
+
+test("토스: 보상 이벤트가 두 번 와도 1번만", async ({ page }) => {
+  await open(page);
+  await loaded(page);
+  const id = await show(page);
+  await reward(page, id); await reward(page, id);
+  await emit(page, id, "event", { type: "dismissed" });
+  await expect(page.locator("#bLeft")).toHaveText("●○○○○");
+  expect(await saved(page)).toMatchObject({ n: 4, adN: 1 });
+  expect((await ev(page)).filter((e) => e === "친해지기-광고보상")).toHaveLength(1);
+});
+
+test("토스: 광고 중 뒤로가기 → 첫 화면, 그 뒤 보상이 와도 저장", async ({ page }) => {
+  await open(page);
+  await loaded(page);
+  const id = await show(page);
+  const backs = await sub(page, "backEvent");
+  await emit(page, backs[backs.length - 1].subscriptionId, "event");
+  await expect(page.locator("#start")).toBeVisible();
+  await expect(page.locator("#bond")).toBeHidden();
+  await reward(page, id);
+  await expect.poll(() => saved(page)).toMatchObject({ n: 4, adN: 1 });
+  await page.locator("#bondGo").click();
+  await expect(page.locator("#bLeft")).toHaveText("●○○○○");
+  await expect(btn(page)).toBeHidden();
+});
+
+test("토스: 어제 광고 보상을 받았어도 오늘은 버튼이 다시 나와요", async ({ page }) => {
+  await open(page, { st: state(5, { adDay: yesterday(), adN: 1 }) });
+  await loaded(page);
+  await expect(btn(page)).toBeVisible();
+});
+
+test("토스: 보는 중에 날짜가 바뀌면 보상이 새 날 보너스를 쓰지 않아요", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-28T23:59:00+09:00"));
+  await open(page, { st: { ...state(5), d0: "2026-11-28", day: "2026-11-28" } });
+  await loaded(page);
+  const id = await show(page);
+  await page.clock.setFixedTime(new Date("2026-11-29T00:01:00+09:00"));
+  await reward(page, id);
+  await page.waitForTimeout(200);
+  const b = await page.evaluate(() => B); // 화면이 쓰는 상태 (새 날은 다음 행동 때 저장돼요)
+  expect(b.day).toBe("2026-11-29");
+  expect(b.n).toBe(0);
+  expect(b.adN ?? 0).toBe(0);
+});
+
+test("토스: 화면을 켜 둔 채 날짜가 바뀌면(visibilitychange) 다음 날 다시 광고를 불러요", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-28T23:00:00+09:00"));
+  await open(page, { st: { ...state(5), d0: "2026-11-28", day: "2026-11-28" } });
+  await loaded(page);
+  const id = await show(page);
+  await emit(page, id, "event", { type: "dismissed" });
+  await expect(page.locator("#bSay")).toHaveText(NOT_WATCHED, { timeout: 4000 });
+  await page.clock.setFixedTime(new Date("2026-11-29T09:00:00+09:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator("#bLeft")).toHaveText("●●●●●");
+  for (let k = 0; k < 3; k++) await page.locator("#bActs").getByRole("button", { name: k % 2 ? "간식 주기" : "쓰다듬기" }).click();
+  await expect.poll(async () => (await sub(page, "loadFullScreenAd")).length).toBe(2);
+  const l = (await sub(page, "loadFullScreenAd"))[1];
+  await emit(page, l.subscriptionId, "event", { type: "loaded" });
+  for (let k = 0; k < 2; k++) await page.locator("#bActs").getByRole("button", { name: k % 2 ? "간식 주기" : "쓰다듬기" }).click();
+  await expect(btn(page)).toBeVisible();
+});
+
+test("토스: 저장소가 막혀 있어도 이번 방문엔 1번 추가돼요", async ({ page }) => {
+  await open(page, { init: () => { Storage.prototype.setItem = () => { throw new Error("blocked"); }; } });
+  await loaded(page);
+  const id = await show(page);
+  await reward(page, id);
+  await expect(page.locator("#bLeft")).toHaveText("●○○○○");
+  await page.locator("#bActs").getByRole("button", { name: "쓰다듬기" }).click();
+  await expect(page.locator("#bRest")).toBeVisible();
+  await expect(btn(page)).toBeHidden();
+});
+
+test("토스: 늦게 온 로드 이벤트는 무시해요 (구독 해제)", async ({ page }) => {
+  await open(page);
+  await loaded(page);
+  const [l] = await sub(page, "loadFullScreenAd");
+  const unsub = await page.evaluate(() => window.__msgs.filter((m) => m.body?.method === "__unsubscribeAppEvent").map((m) => m.body.args[0].subscriptionId));
+  expect(unsub).toContain(l.subscriptionId);
+});
 
 test("토스: 광고를 못 불러오면 버튼 없이 '내일 또 만나요'만", async ({ page }) => {
   await open(page);
