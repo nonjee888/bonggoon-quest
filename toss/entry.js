@@ -24,6 +24,9 @@ document.addEventListener("DOMContentLoaded", () => {
     form.closest(".sign").append(instaText()); // 카드 맨 아래 (예전 인스타 버튼 자리)
   }
   document.getElementById("bInsta")?.replaceWith(instaText()); // 엔딩 링크는 아예 빼요
+  // 임보 일기 카드 맨 아래에도 같은 안내 글자 (웹은 사진이 게시물 링크라 필요 없어요). 카드 간격 10px + 14px = 위 24px
+  const d = instaText(); d.style.marginTop = "14px";
+  document.getElementById("diary")?.append(d);
 });
 function instaText(){
   const p = document.createElement("p");
