@@ -165,8 +165,7 @@ p{margin:0}
 .diary .th{font-family:var(--display);font-size:16px;color:var(--grass-dark)}
 .diary .dnew{align-self:flex-start;font-size:12px;font-weight:700;color:#fff;background:var(--accent-lo);border:2px solid var(--ink);padding:2px 8px}
 .diary .dphoto{display:block;width:100%;height:auto;border:3px solid var(--ink);background:var(--sign-lo);box-sizing:border-box}
-.diary .dinsta{align-self:flex-start;margin-block:14px;font-weight:700;font-size:14px;color:var(--accent-lo)} /* 카드 간격 10px + 14px = 사진 위아래 24px */
-.diary .dinsta:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.diary>.dphoto,.diary>.dplink{margin-bottom:14px} /* 카드 간격 10px + 14px = 사진 아래 24px */
 .diary .dplink{display:block}
 .diary .dplink:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .diary .dmeta{font-family:var(--display);font-size:15px;color:var(--muted)}
@@ -252,14 +251,12 @@ p{margin:0}
       <p class="dnew" id="dNew" hidden data-en="A new entry just opened">새 일기가 열렸어요</p>
       <button class="dnew" id="dNews" type="button" hidden></button>
       <img class="dphoto" id="dImg" alt="" loading="lazy" decoding="async">
-      <a class="dinsta" id="dInsta" target="_blank" rel="noopener" hidden data-en="See it on Instagram →">인스타에서 보기 →</a>
       <p class="dmeta" id="dMeta"></p>
       <p class="dcap" id="dCap"></p>
       <p class="dcount" id="dCount"></p>
       <div class="dgrid" id="dGrid"></div>
       <p class="ddone" id="dDone" hidden data-en="You've collected every entry. Certified Bonggoon superfan.">일기를 모두 모으셨어요. 봉군이 찐팬 인증이에요.</p>
     </div>
-    <button class="btn alt" id="dFollow" type="button" aria-pressed="false"></button>
     <div class="divider" aria-hidden="true"></div>
   </section>
 
@@ -298,12 +295,13 @@ p{margin:0}
     <div class="sign">
       <span class="tag">MEET</span>
       <h2 class="panel-h" data-en="Want to meet Bonggoon in person?">봉군이를 직접 만나고 싶다면</h2>
-      <p class="small" data-en="Please take the match score just for fun. The real connection starts with the adoption form.">궁합은 재미로 봐 주세요. 진짜 인연은 입양 신청서에서 시작돼요.</p>
-      <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdcckkiHbTn-x0gjlqb-BRrDe7F87Wl344HkJy17aFVPztpWA/viewform" target="_blank" rel="noopener" data-en="Adoption form">입양 신청서</a>
+      <p class="small" id="meetDesc" data-en="Please take the match score just for fun. Got questions about meeting him? Ask us anything by Instagram DM.">궁합은 재미로 봐 주세요. 만남이 궁금하다면 인스타 DM으로 편하게 물어보세요.</p>
+      <a class="btn" href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Ask on Instagram DM">인스타 DM으로 문의하기</a>
+      <a class="btn alt" id="meetForm" href="https://docs.google.com/forms/d/e/1FAIpQLSdcckkiHbTn-x0gjlqb-BRrDe7F87Wl344HkJy17aFVPztpWA/viewform" target="_blank" rel="noopener" data-en="Adoption form">입양 신청서</a>
       <p class="small en-only" hidden>Heads-up: the adoption form is written in Korean.</p>
-      <a class="btn alt" href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Bonggoon on Instagram @im.bonggoon">봉군이 인스타 @im.bonggoon</a>
     </div>
     <button class="again" id="again" type="button" data-en="↺ Take the test again">↺ 테스트 다시 하기</button>
+    <button class="again" id="home" type="button" data-en="← Back to home">← 처음 화면으로</button>
   </section>
 
   <section class="res" id="preview" hidden></section>
@@ -465,7 +463,7 @@ function trackOnce(name){
 document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
   if (a.href.includes("docs.google.com/forms")) { track("4-입양신청서클릭"); trackOnce("4-입양관심-사람"); }
-  else if (a.id === "dInsta" || a.id === "dPhotoLink") track("4-일기인스타게시물"); // 사진·글자 어느 쪽이든 누를 때마다 1번
+  else if (a.id === "dPhotoLink") track("4-일기인스타게시물"); // 큰 사진 누를 때마다 1번
   else if (a.href.includes("instagram.com/im.bonggoon")) { track("4-봉군이인스타방문"); trackOnce("4-입양관심-사람"); }
 });
 let shareMsg = "";
@@ -615,7 +613,7 @@ function showQR(){
   else box.textContent = url;
   setMsg(L("휴대폰 카메라로 찍으면 내 면허증이 그대로 열려요. 거기서 [인스타 스토리에 올리기]를 눌러 주세요.", "Scan this with your phone camera to open your license there, then tap [Post to Instagram Story]."));
 }
-if (!IS_MOBILE) document.getElementById("storyBtn").textContent = L("휴대폰으로 이어서 하기 (인스타 스토리)", "Continue on your phone (Instagram Story)");
+if (!IS_MOBILE) document.getElementById("storyBtn").textContent = L("인스타 스토리로 이어서 하기", "Continue to Instagram Story");
 document.getElementById("storyBtn").onclick = ()=> IS_MOBILE ? startLicense("story") : showQR();
 document.getElementById("shareNow").onclick = ()=> mode === "kakao" ? sendKakao() : shareFile();
 document.getElementById("loaderClose").onclick = loaderClose;
@@ -943,16 +941,18 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 { const today = kstDay();
   // 임보 D+N: 2026-10-04(임보 시작일)이 D+1
   $("dDay").textContent = "D+" + (Math.round((Date.parse(today) - Date.parse("2026-10-04")) / 864e5) + 1);
-  // 봉군이 따라가기: localStorage "follow" = { base: 따라가기 누른 때 일기 수, seen: 마지막으로 읽은 때 일기 수 }, 해제하면 지워요.
-  // 따라가는 동안 새로 올라온 일기(base부터)는 하루 1편 규칙과 상관없이 바로 열리고, 안 읽은 만큼 '새 소식 N'.
-  // ponytail: 기기 저장소만 써요(서버 없음). 저장이 막히면 이번 방문 동안만 따라가요. 토스 푸시는 다음 단계.
-  let F = null;
-  try { F = JSON.parse(localStorage.getItem("follow") || "null"); } catch (e) {}
+  // 새 일기 배지 (모든 방문자 자동): localStorage "diaryNew" = { base: 처음 온 때 일기 수, seen: 마지막으로 읽은 때 일기 수 }.
+  // 처음 온 뒤 새로 올라온 일기(base부터)는 하루 1편 규칙과 상관없이 바로 열리고, 안 읽은 만큼 '새 일기 N'. 첫 방문은 배지 없음.
+  // 예전 '봉군이 따라가기' 버튼이 남긴 "follow" 값이 있으면 이어 쓰고 그 키는 지워요.
+  // ponytail: 기기 저장소만 써요(서버 없음). 저장이 막히면 매번 첫 방문처럼 (배지 없음).
   const ok = (v) => Number.isInteger(v) && v >= 0 && v <= DIARY.length;
-  if (!(F && ok(F.base) && ok(F.seen))) F = null;
-  const fSave = () => { try { F ? localStorage.setItem("follow", JSON.stringify(F)) : localStorage.removeItem("follow"); } catch (e) {} };
-  // 하루 1편이 따라가기 지점(base)까지 따라잡으면 전부 열려요. 저장하지 않고 그릴 때만 계산 → 해제하면 하루 1편 상태로 돌아가요
-  const got = (k) => k < n || (F && (k >= F.base || n >= F.base));
+  const load = (key) => { try { const v = JSON.parse(localStorage.getItem(key)); return v && ok(v.base) && ok(v.seen) ? v : null; } catch (e) { return null; } };
+  // 키마다 따로 확인: diaryNew가 깨져도 정상 follow 값은 이어 써요
+  let F = load("diaryNew") || load("follow") || { base: DIARY.length, seen: DIARY.length };
+  const fSave = () => { try { localStorage.setItem("diaryNew", JSON.stringify(F)); localStorage.removeItem("follow"); } catch (e) {} };
+  fSave();
+  // 하루 1편이 base까지 따라잡으면 전부 열려요. 저장하지 않고 그릴 때만 계산
+  const got = (k) => k < n || k >= F.base || n >= F.base;
   let n = 1, fresh = true;
   try {
     const st = JSON.parse(localStorage.getItem("diary") || "null");
@@ -965,27 +965,26 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   const cells = [];
   // 큰 사진을 감싸는 진짜 링크 (키보드·화면낭독·팝업 차단 모두 링크 그대로). 게시물 있는 일기에서만 씌워요
   const pa = Object.assign(document.createElement("a"), { id: "dPhotoLink", className: "dplink", target: "_blank", rel: "noopener" });
-  const unread = () => F ? Math.max(0, DIARY.length - F.seen) : 0;
-  // '새 소식 N'이 있으면 '새 일기가 열렸어요' 대신 그것만 같은 자리에 (둘이 겹쳐 보이지 않게)
+  const unread = () => Math.max(0, DIARY.length - F.seen);
+  let shown = false; // '새일기-배지' 이벤트는 배지가 보일 때 페이지당 한 번
+  // '새 일기 N'이 있으면 '새 일기가 열렸어요' 대신 그것만 같은 자리에 (둘이 겹쳐 보이지 않게)
   const news = () => { const u = unread(); $("dNews").hidden = !u; $("dNew").hidden = !fresh || !!u;
-    $("dNews").textContent = L(`새 소식 ${u}`, `${u} new`);
-    $("dNews").setAttribute("aria-label", L(`새 소식 ${u}개 보기`, u === 1 ? "See 1 new entry" : `See ${u} new entries`)); };
-  const read = (k) => { if (F && k >= F.seen) { F.seen = DIARY.length; fSave(); news(); } };
+    $("dNews").textContent = L(`새 일기 ${u}`, `${u} new`);
+    $("dNews").setAttribute("aria-label", L(`새 일기 ${u}편 보기`, u === 1 ? "See 1 new entry" : `See ${u} new entries`));
+    if (u && !shown) { shown = true; track("새일기-배지"); } };
+  const read = (k) => { if (k >= F.seen) { F.seen = DIARY.length; fSave(); news(); } };
   const open = (k) => {
     const [f, md, ko, en, w, h] = DIARY[k], im = $("dImg");
     im.src = `img/diary/${f}.jpg`; im.width = w; im.height = h; im.alt = L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
-    const post = !window.__toss && DIARY_POST[f], ln = $("dInsta");
-    ln.hidden = !post;
-    if (post) { ln.href = post; pa.href = post; pa.setAttribute("aria-label", L(`${date(md)} 게시물 인스타에서 보기`, `See the ${date(md)} post on Instagram`));
+    const post = !window.__toss && DIARY_POST[f];
+    if (post) { pa.href = post; pa.setAttribute("aria-label", L(`${date(md)} 게시물 인스타에서 보기`, `See the ${date(md)} post on Instagram`));
       if (im.parentNode !== pa) { im.replaceWith(pa); pa.append(im); } }
-    else { ln.removeAttribute("href"); if (im.parentNode === pa) pa.replaceWith(im); } // 게시물 모르는 일기는 사진을 링크로 감싸지 않아요
+    else if (im.parentNode === pa) pa.replaceWith(im); // 게시물 모르는 일기는 사진을 링크로 감싸지 않아요
     $("dMeta").textContent = `Day ${k + 1} · ${date(md)}`;
     $("dCap").textContent = L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
-    cells.forEach((c, i) => c.setAttribute("aria-pressed", i === k)); cur = k;
+    cells.forEach((c, i) => c.setAttribute("aria-pressed", i === k));
   };
-  let cur = -1;
-  const draw = () => { // 그리드·개수·완료 문구 (따라가기 켜고 끌 때 다시 그려요)
-  cells.length = 0; $("dGrid").textContent = "";
+  { // 그리드·개수·완료 문구
   DIARY.forEach(([f], k) => {
     if (!got(k)) { const s = document.createElement("span"); s.textContent = "?"; s.setAttribute("aria-hidden", "true"); $("dGrid").append(s); return; }
     const b = document.createElement("button");
@@ -993,21 +992,16 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     b.innerHTML = `<img src="img/diary/${f}.jpg" loading="lazy" decoding="async">`;
     b.firstChild.alt = L(`Day ${k + 1} 일기 보기`, `Show Day ${k + 1}`);
     b.onclick = () => { open(k); read(k); };
-    cells[k] = b; $("dGrid").append(b); // k번 자리에 (따라가기로 중간이 비어도 맞게)
+    cells[k] = b; $("dGrid").append(b); // k번 자리에 (새 일기로 중간이 비어도 맞게)
   });
   const have = cells.filter(Boolean).length;
   $("dCount").textContent = L(`모은 일기 ${have} / ${DIARY.length}`, `Entries collected ${have} / ${DIARY.length}`);
   $("dDone").hidden = have < DIARY.length;
   let last = DIARY.length; while (!got(--last)); // 열린 것 중 마지막 (Day 1은 늘 열려 있어요)
-  open(cur >= 0 && got(cur) ? cur : last); };
+  open(last); }
   $("dNews").onclick = () => { const k = Math.max(F.seen, F.base); // 새 일기 중 첫 편 (잠긴 칸은 안 열어요)
     open(k); read(k); $("diary").scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const follow = () => { const b = $("dFollow"); b.setAttribute("aria-pressed", !!F);
-    b.textContent = F ? L("✓ 봉군이 따라가는 중", "✓ Following Bonggoon") : L("봉군이 따라가기", "Follow Bonggoon"); news(); };
-  $("dFollow").onclick = () => {
-    if (F) { F = null; track("따라가기-끄기"); } else { F = { base: DIARY.length, seen: DIARY.length }; track("따라가기-켜기"); trackOnce("따라가기-사람"); }
-    fSave(); follow(); draw(); };
-  follow(); draw(); }
+  news(); }
 addEventListener("hashchange", preview); preview();
 // 다른 브라우저로 넘어왔을 때(#result-w-94) 같은 결과를 다시 보여줘요
 { const m = location.hash.match(/^#result-([wnsg])-(\d{2,3})$/) || location.search.match(/[?&]result=([wnsg])-(\d{2,3})/);
@@ -1015,7 +1009,13 @@ addEventListener("hashchange", preview); preview();
 // 카톡 안에서 열리면 처음부터 진짜 브라우저로 넘겨요 (한 번만)
 if (IN_KAKAO) { try{ if (!sessionStorage.getItem("ext")) { sessionStorage.setItem("ext","1"); location.href = externalUrl(); } }catch(e){} }
 $("go").onclick = ()=>{ track("1-테스트시작"); $("start").hidden = true; $("quiz").hidden = false; show(); $("quiz").scrollIntoView({behavior:"smooth",block:"start"}); };
-$("again").onclick = ()=>{ i=0; score={w:0,n:0,s:0,g:0}; picks=[]; $("result").hidden=true; $("profileCta").hidden=false; $("quiz").hidden=false; show(); $("quiz").scrollIntoView({behavior:"smooth",block:"start"}); };
+const quizReset = ()=>{ i=0; score={w:0,n:0,s:0,g:0}; picks=[]; $("result").hidden=true; $("profileCta").hidden=false; };
+$("again").onclick = ()=>{ quizReset(); $("quiz").hidden=false; show(); $("quiz").scrollIntoView({behavior:"smooth",block:"start"}); };
+// 결과 → 첫 화면(친해지기·산책 궁합·임보 일기). 다시 궁합을 누르면 1번 문제부터
+$("home").onclick = ()=>{ quizReset(); $("start").hidden=false; window.scrollTo({top:0, behavior:"smooth"});
+  // 공유 링크(?result=·#result-)로 들어왔어도 새로고침하면 홈이 보이게, 주소에서 결과만 지워요 (lang 등 나머지는 그대로)
+  const u = new URL(location.href); u.searchParams.delete("result"); if (/^#result-/.test(u.hash)) u.hash = "";
+  if (u.href !== location.href) history.replaceState(null, "", u.pathname + u.search + u.hash); };
 
 // 봉군이랑 친해지기: 하루 5번 행동 → 유대감 점수 → 5단계(엔딩). 저장은 localStorage "bond" (막혀 있으면 이번 방문 동안만).
 // 숫자: 매일 5번을 고르게 하면 엔딩까지 8일, 아무거나 누르면 10일 안팎 (5천 번 시뮬레이션 중앙값)
