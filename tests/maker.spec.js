@@ -5,11 +5,14 @@ const { test, expect } = require("@playwright/test");
 const gc = (page) => page.addInitScript(() => { window.__trackTest = true; window.__ev = [];
   window.goatcounter = { count: (o) => window.__ev.push(o.path) }; });
 
-// 캔버스에 쓴 글자를 기록하면서 틀 하나를 그려요 → { w, h, texts, png }
+// 캔버스에 쓴 글자를 기록하면서 틀 하나를 그려요 → { w, h, texts, png, qr: QR 칸(카드·프로필 오른쪽 아래)의 어두운 픽셀 비율 }
 const render = (page, kind, k) => page.evaluate(async ([kind, k]) => {
   const seen = []; const f = CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { seen.push(t); return f.call(this, t, ...r); };
-  try { const c = await buildPromo(kind, k); return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length }; }
+  try { const c = await buildPromo(kind, k);
+    const d = c.getContext("2d").getImageData(820, 1090, 152, 152).data; let dark = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 150) dark++;
+    return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length, qr: dark / (152 * 152) }; }
   finally { CanvasRenderingContext2D.prototype.fillText = f; }
 }, [kind, k]);
 
@@ -53,6 +56,8 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
   expect(card.texts).toContain("Day 1 · 10월 4일");
   expect(card.texts).toContain("봉군이랑 친해지기");
   expect(card.png).toBeGreaterThan(1000); // toDataURL이 막히지 않음 = 캔버스 오염 없음
+  expect(card.qr).toBeGreaterThan(0.25); // QR 모듈이 실제로 그려졌어요 (흰 칸이면 0)
+  expect(card.qr).toBeLessThan(0.75);
 
   const story = await render(page, "story", 33);
   expect([story.w, story.h]).toEqual([1080, 1920]);
@@ -62,6 +67,8 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
   expect([prof.w, prof.h]).toEqual([1080, 1350]);
   for (const t of ["가족을 기다려요", "안녕하세요, 저는 봉군이예요.", "8살", "9.3kg", "남아", "중성화를 마쳤고, 기본 케어가 가능해요.", "봉군이랑 친해지기"])
     expect(prof.texts).toContain(t);
+  expect(prof.qr).toBeGreaterThan(0.25);
+  expect(prof.qr).toBeLessThan(0.75);
 
   // 긴 캡션은 두 줄까지, 넘치면 말줄임
   const long = await render(page, "card", await page.evaluate(() => DIARY.findIndex((d) => d[0] === "d11")));
@@ -101,4 +108,60 @@ test("3단계 흐름: 틀 고르고 만들기 → 저장(PC 다운로드), 스�
     await expect(page.locator("#openExternal")).toHaveAttribute("download", "bonggoon-promo.jpg");
     await expect(page.locator("#loaderMsg")).toHaveText("이미지가 완성됐어요! 아래 버튼을 눌러 저장해 주세요.");
   } else await expect(page.locator("#loaderMsg")).toContainText("이미지가 완성됐어요!");
+});
+
+test("?maker 방문 전후로 localStorage가 그대로 (일기 열림 수·새 일기 기준값·예전 follow·gc1:)", async ({ page }) => {
+  await gc(page);
+  await page.goto("./");
+  const before = { diary: JSON.stringify({ n: 3, last: "2000-01-01" }), diaryNew: JSON.stringify({ base: 30, seen: 31 }),
+    follow: JSON.stringify({ base: 20, seen: 20 }), bond: "{\"x\":1}" };
+  await page.evaluate((b) => { localStorage.clear(); for (const [k, v] of Object.entries(b)) localStorage.setItem(k, v); }, before);
+  await page.goto("./?maker");
+  await expect(page.locator("#maker")).toBeVisible();
+  await page.evaluate(() => trackOnce("3-공유-사람")); // 통계가 꺼져 있으니 gc1: 키도 안 써요
+  const after = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+  expect(after).toEqual(before);
+  expect(await page.evaluate(() => window.__ev)).toEqual([]);
+});
+
+test("?maker&result=… : 결과 화면 코드는 돌지 않고 홍보물 만들기만", async ({ page }) => {
+  for (const url of ["./?maker&result=w-94", "./?maker#result-s-97", "./?maker#bond", "./?maker#licenses"]) {
+    await page.goto(url);
+    await expect(page.locator("#maker")).toBeVisible();
+    for (const id of ["result", "bond", "preview", "start"]) await expect(page.locator("#" + id)).toBeHidden();
+    expect(await page.evaluate(() => [lastResult, $("rType").textContent, $("preview").innerHTML])).toEqual(["", "", ""]);
+  }
+});
+
+test("?maker&lang=en: 영어 화면과 영어 캡션·날짜", async ({ page }) => {
+  await page.goto("./?maker&lang=en");
+  await expect(page.locator("#maker h2")).toHaveText("Make a promo image");
+  await page.locator("#mGrid button").first().click();
+  await expect(page.locator("#mPick")).toHaveText("Day 1 · Day one of fostering Bonggoon 🐕");
+  await page.locator("#mNext").click();
+  await expect(page.getByRole("button", { name: "Profile" })).toBeVisible();
+  const card = await render(page, "card", 0);
+  expect(card.texts).toEqual(expect.arrayContaining(["Day one of fostering Bonggoon 🐕", "Day 1 · Oct 4", "Shy Bonggoon"]));
+  const prof = await render(page, "profile", 0);
+  expect(prof.texts).toEqual(expect.arrayContaining(["Waiting for a family", "Hello, I'm Bonggoon.", "8 yrs", "Male"]));
+});
+
+test("토스 dist: MAKER가 빌드에서 false로 고정 (toss.js가 안 떠도 ?maker 안 열림)", async ({ page, request }) => {
+  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  const html = await (await request.get("./dist/index.html")).text();
+  expect(html).toContain("const MAKER = false;");
+  expect(html).not.toContain('has("maker")');
+  await page.route(/\/dist\/toss\.js$/, (r) => r.abort());
+  await page.goto("./dist/?maker");
+  await expect(page.locator("#maker")).toBeHidden();
+  await expect(page.locator("#start")).toBeVisible();
+});
+
+test("QR 라이브러리를 못 불러오면 '만들기'를 막고 안내", async ({ page }) => {
+  await page.route(/qrcode\.min\.js/, (r) => r.abort());
+  await page.goto("./?maker");
+  await page.locator("#mNext").click();
+  await expect(page.locator("#mMake")).toBeDisabled();
+  await expect(page.locator("#mNoQR")).toHaveText("QR 코드를 불러오지 못해 지금은 만들 수 없어요. 새로고침해 주세요.");
+  await expect(page.locator("#mStep3")).toBeHidden();
 });

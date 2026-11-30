@@ -13,8 +13,10 @@ const out = src
   .replace('content="width=device-width,initial-scale=1,viewport-fit=cover"',
            'content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"')
   // 본문 스크립트보다 먼저 실행돼야 GoatCounter 꼬리표가 붙어요
-  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script src="toss.js"></script>');
-if (!out.includes("user-scalable=no") || !out.includes('src="toss.js"')) throw new Error("index.html 머리말이 바뀌었어요: toss/build.mjs 치환 문자열을 맞춰 주세요");
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<script src="toss.js"></script>')
+  // 홍보물 만들기(?maker)는 웹 전용: toss.js 로딩과 상관없이 미니앱에선 꺼 둬요
+  .replace('const MAKER = new URLSearchParams(location.search).has("maker") && !window.__toss;', "const MAKER = false;");
+if (!out.includes("user-scalable=no") || !out.includes('src="toss.js"') || !out.includes("const MAKER = false;")) throw new Error("index.html 머리말이 바뀌었어요: toss/build.mjs 치환 문자열을 맞춰 주세요");
 writeFileSync("dist/index.html", out);
 
 await build({ entryPoints: ["toss/entry.js"], bundle: true, minify: true, format: "iife", target: "es2018", outfile: "dist/toss.js",
