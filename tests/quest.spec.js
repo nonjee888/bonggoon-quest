@@ -430,9 +430,9 @@ test("큰 블록 사이 세로 간격은 첫 화면·결과 화면 모두 24px�
     return r.slice(1).map((x, i) => Math.round(x.top - r[i].bottom));
   }, sels);
   await page.goto("./");
-  expect(await gaps([".hero > .frame", ".hero > .sign", "#bondGo", "#go", "#diary", "#start > .divider", "#profile", "footer.ground"])).toEqual(Array(7).fill(24));
+  expect(await gaps([".hero > .frame", ".hero > .sign", "#bondGo", "#go", "#diary", "#start > .divider", "#profile", "#faq", "footer.ground"])).toEqual(Array(8).fill(24));
   await playQuiz(page, 0);
-  expect(await gaps(["#result > *", "#profile", "footer.ground"])).toEqual(Array(7).fill(24)); // 다시 하기·처음 화면으로 포함
+  expect(await gaps(["#result > *", "#profile", "#faq", "footer.ground"])).toEqual(Array(8).fill(24)); // 다시 하기·처음 화면으로 포함
 });
 
 test("첫 화면: 제목 '봉군이랑 친해지기', 하루 횟수 설명은 실제 횟수(BOND.DAY)와 같고, 친해지기가 첫 번째 주 버튼", async ({ page }) => {
