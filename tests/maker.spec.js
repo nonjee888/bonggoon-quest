@@ -8,11 +8,12 @@ const gc = (page) => page.addInitScript(() => { window.__trackTest = true; windo
 // 캔버스에 쓴 글자를 기록하면서 틀 하나를 그려요 → { w, h, texts, png, qr: 그리는 동안 QR을 만든 횟수 }
 // (홍보물은 폰 화면으로 보니 QR을 넣지 않아요 → 늘 0이어야 해요)
 const render = (page, kind, k) => page.evaluate(async ([kind, k]) => {
-  const seen = []; const f = CanvasRenderingContext2D.prototype.fillText, Q = window.QRCode; let qr = 0;
-  CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { seen.push(t); return f.call(this, t, ...r); };
+  const seen = []; const f = CanvasRenderingContext2D.prototype.fillText, Q = window.QRCode; let qr = 0, right = 0;
+  // right: 가장 오른쪽 글자 끝 (팻말 안쪽 984px을 넘으면 글자가 넘친 거예요)
+  CanvasRenderingContext2D.prototype.fillText = function (t, X, ...r) { seen.push(t); right = Math.max(right, X + this.measureText(t).width); return f.call(this, t, X, ...r); };
   window.QRCode = function (...a) { qr++; return Q && new Q(...a); };
   try { const c = await buildPromo(kind, k);
-    return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length, qr }; }
+    return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length, qr, right }; }
   finally { CanvasRenderingContext2D.prototype.fillText = f; window.QRCode = Q; }
 }, [kind, k]);
 
@@ -54,10 +55,10 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
   expect([card.w, card.h]).toEqual([1080, 1350]);
   expect(card.texts).toContain("봉군이 임시보호 시작 🐕");
   expect(card.texts).toContain("Day 1 · 10월 4일");
-  expect(card.texts).toContain("봉군이랑 친해지기");
   expect(card.png).toBeGreaterThan(1000); // toDataURL이 막히지 않음 = 캔버스 오염 없음
-  expect(card.qr).toBe(0); // QR 대신 글자 두 줄: 브랜드 + 프로필 링크 안내
-  expect(card.texts).toEqual(expect.arrayContaining(["봉군이랑 친해지기", "프로필 링크에서 만나요"]));
+  expect(card.qr).toBe(0); // QR 대신 글자 두 줄 (오너가 정한 문구)
+  expect(card.texts).toEqual(expect.arrayContaining(["낯가리는 봉군이와 친해져 볼래요?", "프로필 링크에서 앱을 열어 보세요"]));
+  expect(card.right).toBeLessThanOrEqual(985);
 
   const story = await render(page, "story", 33);
   expect([story.w, story.h]).toEqual([1080, 1920]);
@@ -67,16 +68,18 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
 
   const prof = await render(page, "profile", 33);
   expect([prof.w, prof.h]).toEqual([1080, 1350]);
-  for (const t of ["가족을 기다려요", "안녕하세요, 저는 봉군이예요.", "8살", "9.3kg", "남아", "중성화를 마쳤고, 기본 케어가 가능해요.", "봉군이랑 친해지기"])
+  for (const t of ["가족을 기다려요", "안녕하세요, 저는 봉군이예요.", "8살", "9.3kg", "남아", "중성화를 마쳤고, 기본 케어가 가능해요."])
     expect(prof.texts).toContain(t);
   expect(prof.qr).toBe(0);
-  expect(prof.texts).toEqual(expect.arrayContaining(["봉군이랑 친해지기", "프로필 링크에서 만나요"]));
+  expect(prof.texts).toEqual(expect.arrayContaining(["낯가리는 봉군이와 친해져 볼래요?", "프로필 링크에서 앱을 열어 보세요"]));
+  expect(prof.right).toBeLessThanOrEqual(985);
 
   // 긴 캡션은 두 줄까지, 넘치면 말줄임
   const long = await render(page, "card", await page.evaluate(() => DIARY.findIndex((d) => d[0] === "d11")));
   const full = "미안해 널 데리고 들어갈순없었어 봉구나 · 근데 너무 하찮아서 구ㅏ엽다...";
   const caps = long.texts.filter((t) => t.length > 1 && full.includes(t.replace(/…$/, "")));
   expect(caps.join(" ")).toBe(full); // 두 줄에 캡션 전체
+  expect(long.right).toBeLessThanOrEqual(985);
   // 그보다 길면 두 줄까지만, 끝은 말줄임
   const cut = await page.evaluate(() => { const x = document.createElement("canvas").getContext("2d"); x.font = "700 50px 'Gothic A1'";
     return wrapText(x, "가나다라마바사 ".repeat(30).trim(), 888, 2); });
@@ -143,7 +146,8 @@ test("?maker&lang=en: 영어 화면과 영어 캡션·날짜", async ({ page }) 
   await page.locator("#mNext").click();
   await expect(page.getByRole("button", { name: "Profile" })).toBeVisible();
   const card = await render(page, "card", 0);
-  expect(card.texts).toEqual(expect.arrayContaining(["Day one of fostering Bonggoon 🐕", "Day 1 · Oct 4", "Shy Bonggoon", "Find us via the link in bio"]));
+  expect(card.texts).toEqual(expect.arrayContaining(["Day one of fostering Bonggoon 🐕", "Day 1 · Oct 4", "Want to make friends with shy Bonggoon?", "Open the app via the link in bio"]));
+  expect(card.right).toBeLessThanOrEqual(985);
   const prof = await render(page, "profile", 0);
   expect(prof.texts).toEqual(expect.arrayContaining(["Waiting for a family", "Hello, I'm Bonggoon.", "8 yrs", "Male"]));
 });

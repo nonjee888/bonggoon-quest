@@ -1350,7 +1350,7 @@ async function buildPromo(kind, k){
   const [W, H] = PROMO[kind], [f, md, ko, en] = DIARY[k];
   const day = `Day ${k + 1} · ${date(md)}`, cap = L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
   // 이미지는 대부분 인스타에서 폰으로 봐서 화면 속 QR은 찍을 수 없어요 → 프로필 링크 안내 글자로
-  const brand = L("봉군이랑 친해지기", "Shy Bonggoon"), via = L("프로필 링크에서 만나요", "Find us via the link in bio");
+  const ask = L("낯가리는 봉군이와 친해져 볼래요?", "Want to make friends with shy Bonggoon?"), via = L("프로필 링크에서 앱을 열어 보세요", "Open the app via the link in bio");
   const diary = L("봉군이 임보 일기", "Bonggoon's foster diary");
   // 프로필 사실은 화면의 프로필 카드에서 그대로 읽어요 (언어 전환도 이미 반영돼 있어요)
   const P = $("profile");
@@ -1358,7 +1358,7 @@ async function buildPromo(kind, k){
   const stats = [...P.querySelectorAll(".stat")].map((s) => [s.querySelector("span").textContent, s.querySelector("strong").textContent]);
   const traits = [...P.querySelectorAll(".traits li")].map((li) => li.textContent);
   const badge = $("adoptBadge").textContent;
-  const all = [day, cap, brand, via, diary, hello, badge, ...stats.flat(), ...traits].join("");
+  const all = [day, cap, ask, via, diary, hello, badge, ...stats.flat(), ...traits].join("");
   try { await Promise.all([document.fonts.load(`48px 'Do Hyeon'`, all), document.fonts.load(`700 48px 'Gothic A1'`, all)]); await document.fonts.ready; } catch (e) {}
   const img = new Image(); img.src = `img/diary/${f}.jpg`; await img.decode();
 
@@ -1379,7 +1379,7 @@ async function buildPromo(kind, k){
     const mid = (t, Y, weight, px, fam, color) => { x.font = `${weight} ${px}px ${fam}`;
       const w = x.measureText(t).width, p = w > 888 ? Math.floor(px * 888 / w) : px; x.font = `${weight} ${p}px ${fam}`;
       text(t, 540 - x.measureText(t).width / 2, Y, x.font, color); };
-    mid(brand, 1170, "", 72, DH, INK);
+    mid(ask, 1170, "", 64, DH, INK); // 넘치면 888px 폭에 맞춰 줄여요
     mid(via, 1228, "700", 34, GA, MUTED); };
 
   if (kind === "card") {
