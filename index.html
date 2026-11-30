@@ -1350,7 +1350,7 @@ async function buildPromo(kind, k){
   const [W, H] = PROMO[kind], [f, md, ko, en] = DIARY[k];
   const day = `Day ${k + 1} · ${date(md)}`, cap = L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
   // 이미지는 대부분 인스타에서 폰으로 봐서 화면 속 QR은 찍을 수 없어요 → 프로필 링크 안내 글자로
-  const brand = L("봉군이랑 친해지기", "Shy Bonggoon"), via = L("프로필 링크에서", "Link in bio:");
+  const brand = L("봉군이랑 친해지기", "Shy Bonggoon"), via = L("프로필 링크에서 만나요", "Find us via the link in bio");
   const diary = L("봉군이 임보 일기", "Bonggoon's foster diary");
   // 프로필 사실은 화면의 프로필 카드에서 그대로 읽어요 (언어 전환도 이미 반영돼 있어요)
   const P = $("profile");
@@ -1374,13 +1374,13 @@ async function buildPromo(kind, k){
     x.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, X, Y, w, h); };
   const caption = (Y, px, lh, maxW) => { x.font = `700 ${px}px ${GA}`; x.fillStyle = INK;
     const lines = wrapText(x, cap, maxW, 2); lines.forEach((t, i) => x.fillText(t, 96, Y + i * lh)); return Y + (lines.length - 1) * lh; };
-  const foot = () => { // 아래: 사이트 버튼처럼 생긴 주황 팻말에 한 줄 '프로필 링크에서 봉군이랑 친해지기' (가운데, 넘치면 함께 줄여요)
-    pxSign(x, 96, 1096, 888, 144, "#FF7A2E");
-    x.font = `700 40px ${GA}`; const a = x.measureText(via + " ").width;
-    x.font = `64px ${DH}`; const b = x.measureText(brand).width;
-    const k = Math.min(1, 800 / (a + b)), X = 540 - (a + b) * k / 2;
-    text(via + " ", X, 1190, `700 ${Math.floor(40 * k)}px ${GA}`);
-    text(brand, X + a * k, 1190, `${Math.floor(64 * k)}px ${DH}`); };
+  const foot = () => { // 아래: 글자만 두 줄 (이미지라 누를 수 없으니 버튼·밑줄·화살표처럼 보이는 모양은 피해요)
+    x.fillStyle = "#C9A063"; for (let X = 96; X < 984; X += 24) x.fillRect(X, 1078, 14, 4); // 구분 점선 (사이트 .divider 모양)
+    const mid = (t, Y, weight, px, fam, color) => { x.font = `${weight} ${px}px ${fam}`;
+      const w = x.measureText(t).width, p = w > 888 ? Math.floor(px * 888 / w) : px; x.font = `${weight} ${p}px ${fam}`;
+      text(t, 540 - x.measureText(t).width / 2, Y, x.font, color); };
+    mid(brand, 1170, "", 72, DH, INK);
+    mid(via, 1228, "700", 34, GA, MUTED); };
 
   if (kind === "card") {
     pxSign(x, 48, 48, 984, 1254, CREAM);

@@ -56,8 +56,8 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
   expect(card.texts).toContain("Day 1 · 10월 4일");
   expect(card.texts).toContain("봉군이랑 친해지기");
   expect(card.png).toBeGreaterThan(1000); // toDataURL이 막히지 않음 = 캔버스 오염 없음
-  expect(card.qr).toBe(0); // QR 대신 프로필 링크 안내 한 줄
-  expect(card.texts).toEqual(expect.arrayContaining(["프로필 링크에서 ", "봉군이랑 친해지기"]));
+  expect(card.qr).toBe(0); // QR 대신 글자 두 줄: 브랜드 + 프로필 링크 안내
+  expect(card.texts).toEqual(expect.arrayContaining(["봉군이랑 친해지기", "프로필 링크에서 만나요"]));
 
   const story = await render(page, "story", 33);
   expect([story.w, story.h]).toEqual([1080, 1920]);
@@ -70,7 +70,7 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
   for (const t of ["가족을 기다려요", "안녕하세요, 저는 봉군이예요.", "8살", "9.3kg", "남아", "중성화를 마쳤고, 기본 케어가 가능해요.", "봉군이랑 친해지기"])
     expect(prof.texts).toContain(t);
   expect(prof.qr).toBe(0);
-  expect(prof.texts).toContain("프로필 링크에서 ");
+  expect(prof.texts).toEqual(expect.arrayContaining(["봉군이랑 친해지기", "프로필 링크에서 만나요"]));
 
   // 긴 캡션은 두 줄까지, 넘치면 말줄임
   const long = await render(page, "card", await page.evaluate(() => DIARY.findIndex((d) => d[0] === "d11")));
@@ -143,7 +143,7 @@ test("?maker&lang=en: 영어 화면과 영어 캡션·날짜", async ({ page }) 
   await page.locator("#mNext").click();
   await expect(page.getByRole("button", { name: "Profile" })).toBeVisible();
   const card = await render(page, "card", 0);
-  expect(card.texts).toEqual(expect.arrayContaining(["Day one of fostering Bonggoon 🐕", "Day 1 · Oct 4", "Shy Bonggoon"]));
+  expect(card.texts).toEqual(expect.arrayContaining(["Day one of fostering Bonggoon 🐕", "Day 1 · Oct 4", "Shy Bonggoon", "Find us via the link in bio"]));
   const prof = await render(page, "profile", 0);
   expect(prof.texts).toEqual(expect.arrayContaining(["Waiting for a family", "Hello, I'm Bonggoon.", "8 yrs", "Male"]));
 });
