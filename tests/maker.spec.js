@@ -5,15 +5,15 @@ const { test, expect } = require("@playwright/test");
 const gc = (page) => page.addInitScript(() => { window.__trackTest = true; window.__ev = [];
   window.goatcounter = { count: (o) => window.__ev.push(o.path) }; });
 
-// 캔버스에 쓴 글자를 기록하면서 틀 하나를 그려요 → { w, h, texts, png, qr: QR 칸(카드·프로필 오른쪽 아래)의 어두운 픽셀 비율 }
+// 캔버스에 쓴 글자를 기록하면서 틀 하나를 그려요 → { w, h, texts, png, qr: 그리는 동안 QR을 만든 횟수 }
+// (홍보물은 폰 화면으로 보니 QR을 넣지 않아요 → 늘 0이어야 해요)
 const render = (page, kind, k) => page.evaluate(async ([kind, k]) => {
-  const seen = []; const f = CanvasRenderingContext2D.prototype.fillText;
+  const seen = []; const f = CanvasRenderingContext2D.prototype.fillText, Q = window.QRCode; let qr = 0;
   CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { seen.push(t); return f.call(this, t, ...r); };
+  window.QRCode = function (...a) { qr++; return Q && new Q(...a); };
   try { const c = await buildPromo(kind, k);
-    const d = c.getContext("2d").getImageData(820, 1090, 152, 152).data; let dark = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 150) dark++;
-    return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length, qr: dark / (152 * 152) }; }
-  finally { CanvasRenderingContext2D.prototype.fillText = f; }
+    return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length, qr }; }
+  finally { CanvasRenderingContext2D.prototype.fillText = f; window.QRCode = Q; }
 }, [kind, k]);
 
 test("?maker: 웹에서 열리고 다른 화면은 숨김, 통계는 보내지 않음", async ({ page }) => {
@@ -56,19 +56,21 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
   expect(card.texts).toContain("Day 1 · 10월 4일");
   expect(card.texts).toContain("봉군이랑 친해지기");
   expect(card.png).toBeGreaterThan(1000); // toDataURL이 막히지 않음 = 캔버스 오염 없음
-  expect(card.qr).toBeGreaterThan(0.25); // QR 모듈이 실제로 그려졌어요 (흰 칸이면 0)
-  expect(card.qr).toBeLessThan(0.75);
+  expect(card.qr).toBe(0); // QR 대신 프로필 링크 안내 한 줄
+  expect(card.texts).toEqual(expect.arrayContaining(["프로필 링크에서 ", "봉군이랑 친해지기"]));
 
   const story = await render(page, "story", 33);
   expect([story.w, story.h]).toEqual([1080, 1920]);
   expect(story.texts).toContain("운동많이된다");
+  expect(story.qr).toBe(0); // 스토리는 QR·안내 없이 아래 링크 스티커 자리만
+  expect(story.texts.join("")).not.toContain("프로필 링크");
 
   const prof = await render(page, "profile", 33);
   expect([prof.w, prof.h]).toEqual([1080, 1350]);
   for (const t of ["가족을 기다려요", "안녕하세요, 저는 봉군이예요.", "8살", "9.3kg", "남아", "중성화를 마쳤고, 기본 케어가 가능해요.", "봉군이랑 친해지기"])
     expect(prof.texts).toContain(t);
-  expect(prof.qr).toBeGreaterThan(0.25);
-  expect(prof.qr).toBeLessThan(0.75);
+  expect(prof.qr).toBe(0);
+  expect(prof.texts).toContain("프로필 링크에서 ");
 
   // 긴 캡션은 두 줄까지, 넘치면 말줄임
   const long = await render(page, "card", await page.evaluate(() => DIARY.findIndex((d) => d[0] === "d11")));
@@ -157,13 +159,13 @@ test("토스 dist: MAKER가 빌드에서 false로 고정 (toss.js가 안 떠도 
   await expect(page.locator("#start")).toBeVisible();
 });
 
-test("QR 라이브러리를 못 불러오면 '만들기'를 막고 안내", async ({ page }) => {
+test("QR 라이브러리를 못 불러와도 홍보물은 그대로 만들어져요 (QR을 쓰지 않음)", async ({ page }) => {
   await page.route(/qrcode\.min\.js/, (r) => r.abort());
   await page.goto("./?maker");
   await page.locator("#mNext").click();
-  await expect(page.locator("#mMake")).toBeDisabled();
-  await expect(page.locator("#mNoQR")).toHaveText("QR 코드를 불러오지 못해 지금은 만들 수 없어요. 새로고침해 주세요.");
-  await expect(page.locator("#mStep3")).toBeHidden();
+  await page.locator("#mMake").click();
+  await expect(page.locator("#mStep3")).toBeVisible();
+  await expect.poll(() => page.locator("#mImg").evaluate((i) => i.naturalHeight)).toBe(1350);
 });
 
 test("일반 페이지 trackOnce: 두 번 불러도 이벤트 1번, gc1: 키 기록", async ({ page }) => {
