@@ -100,8 +100,10 @@ test("자주 묻는 질문: 프로필 아래 5개, 펼치면 답, 질문별 이�
   await faq.getByText("어디서 만날 수 있나요?").click(); // 접고
   await faq.getByText("어디서 만날 수 있나요?").click(); // 다시 펼쳐도 이벤트는 한 번
   await faq.getByText("입양은 어떻게 하나요?").click();
+  await faq.getByText("임시보호는 언제까지예요?").click();
+  await expect(faq.locator("details").nth(4).locator("p")).toHaveText("2027년 1월 4일까지 임시보호해요.");
   await expect(faq).toContainText("비글구조네트워크 입양 신청서를 작성하면, 인터뷰와 서류 확인 등을 거쳐 입양할 수 있는지 결정돼요. 자세한 절차는 인스타 DM으로 물어봐 주세요.");
-  await expect.poll(() => page.evaluate(() => window.__ev)).toEqual(["event/FAQ-만나는곳", "event/FAQ-입양방법"]);
+  await expect.poll(() => page.evaluate(() => window.__ev)).toEqual(["event/FAQ-만나는곳", "event/FAQ-입양방법", "event/FAQ-임보기간"]);
   const more = faq.getByRole("link", { name: "더 궁금하면 인스타 DM으로 물어봐 주세요" });
   await expect(more).toHaveAttribute("href", "https://www.instagram.com/im.bonggoon/");
   await expect(more).toHaveAttribute("target", "_blank");
@@ -111,6 +113,8 @@ test("자주 묻는 질문: 프로필 아래 5개, 펼치면 답, 질문별 이�
 test("자주 묻는 질문 영어", async ({ page }) => {
   await page.goto("./?lang=en");
   const faq = page.locator("#faq");
+  await faq.getByText("How long will he be in foster care?").click();
+  await expect(faq).toContainText("He is in foster care until January 4, 2027.");
   await expect(faq.locator("summary")).toHaveText(["How does adoption work?", "Is there an adoption fee?", "Where can I meet him?", "Can he live with other dogs?", "How long will he be in foster care?"]);
   await expect(faq.getByRole("link", { name: "Want to know more? Please ask us by Instagram DM" })).toBeVisible();
 });
