@@ -165,3 +165,22 @@ test("QR 라이브러리를 못 불러오면 '만들기'를 막고 안내", asyn
   await expect(page.locator("#mNoQR")).toHaveText("QR 코드를 불러오지 못해 지금은 만들 수 없어요. 새로고침해 주세요.");
   await expect(page.locator("#mStep3")).toBeHidden();
 });
+
+test("일반 페이지 trackOnce: 두 번 불러도 이벤트 1번, gc1: 키 기록", async ({ page }) => {
+  await gc(page);
+  await page.goto("./");
+  await page.evaluate(() => { localStorage.removeItem("gc1:테스트-사람"); window.__ev.length = 0; trackOnce("테스트-사람"); trackOnce("테스트-사람"); });
+  expect(await page.evaluate(() => window.__ev)).toEqual(["event/테스트-사람"]);
+  expect(await page.evaluate(() => localStorage.getItem("gc1:테스트-사람"))).toBe("1");
+});
+
+test("일반 페이지 trackOnce: 저장소가 막혀도 페이지에서 한 번만", async ({ page }) => {
+  await gc(page);
+  await page.addInitScript(() => {
+    const no = () => { throw new DOMException("blocked", "SecurityError"); };
+    Storage.prototype.getItem = no; Storage.prototype.setItem = no; Storage.prototype.removeItem = no;
+  });
+  await page.goto("./");
+  await page.evaluate(() => { window.__ev.length = 0; trackOnce("테스트-사람"); trackOnce("테스트-사람"); });
+  expect(await page.evaluate(() => window.__ev)).toEqual(["event/테스트-사람"]);
+});

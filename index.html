@@ -555,7 +555,9 @@ function track(name){
 // "사람 수" 이벤트: 기기당 처음 한 번만 보내요 (위 이벤트는 누를 때마다 셈). 저장소가 막혀 있으면 이 페이지에서 한 번만.
 const SENT = new Set();
 function trackOnce(name){
-  if (!TRACK_ON || SENT.has(name)) return; // 통계가 꺼져 있으면(?maker·테스트) gc1: 키도 쓰지 않아요 SENT.add(name);
+  // 통계가 꺼져 있으면(?maker·자동 테스트) gc1: 키도 쓰지 않아요
+  if (!TRACK_ON || SENT.has(name)) return;
+  SENT.add(name);
   try { if (localStorage.getItem("gc1:" + name)) return; localStorage.setItem("gc1:" + name, "1"); } catch(e) {}
   track(name);
 }
