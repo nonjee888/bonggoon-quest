@@ -36,10 +36,36 @@ for (const url of ["./", "./dist/"]) for (const st of ["waiting", "talking", "ad
       await expect(meet.getByRole("link", { name: "인스타 DM으로 문의하기" })).toBeVisible();
       await expect(page.locator("#result .meetline")).toBeVisible();
     }
-    // 친해지기·임보 일기는 그대로
+    // SHARE 카드·공유 문구: adopted면 '기다리는' 대신 '만난', talking은 아직 기다리는 중이라 그대로
+    const share = page.locator("#shareDesc");
+    if (st === "adopted") await expect(share).toHaveText("봉군이는 가족을 만났어요. 결과를 공유해서 봉군이 이야기를 친구에게 들려주세요.");
+    else await expect(share).toContainText("평생 가족을 기다리는");
+    const msgs = await page.evaluate(() => [shareMsg, bondShareMsg()]);
+    for (const m of msgs) expect(m).toContain(st === "adopted" ? "가족을 만난 8살 봉군이" : "가족을 기다리는 8살 봉군이");
+    // 스토리 이미지 아래 문구 (캔버스에 쓰는 글자를 기록)
+    const story = await page.evaluate(async () => {
+      const seen = []; const f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { seen.push(t); return f.call(this, t, ...r); };
+      await buildLicense(); CanvasRenderingContext2D.prototype.fillText = f; return seen;
+    });
+    expect(story).toContain(st === "adopted" ? "봉군이는 가족을 만났어요 🏡" : "봉군이는 평생 가족을 기다리고 있어요 🏡");
+    // 친해지기 엔딩 문구
+    await expect(page.locator("#bEndText")).toContainText(st === "adopted" ? "이제 봉군이의 마음을 천천히 열어 줄 가족을 만났어요." : "천천히 봉군이의 마음을 열어 줄 가족을 기다려요.", { useInnerText: false });
+    // 첫 화면: adopted면 프로필 입양 신청서·자주 묻는 질문 숨김, 화면에 '기다려'·'입양 신청서'·'DM' 없음. 친해지기·임보 일기는 그대로
     await page.goto(url); await page.reload();
     await expect(page.locator("#bondGo")).toBeVisible();
     await expect(page.locator("#diary")).toBeVisible();
+    await expect(page.locator("#profileForm")).toBeVisible({ visible: st !== "adopted" });
+    await expect(page.locator("#faq")).toBeVisible({ visible: st !== "adopted" });
+    if (st === "adopted") {
+      await expect(page.locator("#profileCta").getByRole("link")).toHaveCount(url === "./" ? 1 : 0); // 웹은 인스타 버튼만 남아요
+      const txt = await page.evaluate(() => document.body.innerText);
+      for (const w of ["기다려", "기다리", "입양 신청서", "입양은", "DM"]) expect(txt, w).not.toContain(w);
+      await page.goto(url + "#result-w-94"); await page.reload();
+      await expect(page.locator("#result")).toBeVisible();
+      const res = await page.evaluate(() => document.body.innerText);
+      for (const w of ["기다려", "기다리", "입양 신청서", "DM"]) expect(res, w).not.toContain(w);
+    }
   });
 }
 
@@ -52,6 +78,10 @@ test("영어 배지 3가지", async ({ page }) => {
   await page.unrouteAll(); await withStatus(page, "adopted");
   await page.goto("./?lang=en#result-w-94"); await page.reload();
   await expect(page.locator("#meetDone")).toHaveText("Bonggoon has found a family. Thank you for cheering him on.");
+  await expect(page.locator("#shareDesc")).toHaveText("Bonggoon has found a family. Share your result to tell your friends his story.");
+  expect(await page.evaluate(() => bondShareMsg())).toBe("I got close to Bonggoon, an 8-year-old dog who has found a family. Give it a try too!");
+  const txt = await page.evaluate(() => document.body.innerText);
+  for (const w of ["waiting", "Waiting", "Adoption form", "DM"]) expect(txt, w).not.toContain(w);
 });
 
 const QS = ["입양은 어떻게 하나요?", "입양 비용이 있나요?", "어디서 만날 수 있나요?", "다른 강아지와 지낼 수 있나요?", "임시보호는 언제까지예요?"];

@@ -107,14 +107,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const b = document.getElementById("bShare");
   if (!b) return;
   if (!window.ReactNativeWebView) { b.hidden = true; return; }
-  const en = document.documentElement.lang === "en";
   b.onclick = async () => {
     window.track?.("친해지기-엔딩공유"); window.trackOnce?.("3-공유-사람");
     try {
       const link = await getTossShareLink("intoss://bonggoon-quest");
-      await share({ message: (en
-        ? "I got close to Bonggoon, an 8-year-old dog waiting for a family. Give it a try too!"
-        : "가족을 기다리는 8살 봉군이와 친해졌어요. 봉군이랑 친해지기, 같이 해 봐요!") + "\n" + link });
+      await share({ message: window.bondShareMsg() + "\n" + link }); // 문구는 index.html과 같이 (입양 상태 반영)
     } catch (e) {}
   };
 });
