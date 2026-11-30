@@ -11,6 +11,10 @@ window.__toss = true;
 // 대신 결과 화면에 토스 공유(미니앱 링크) 버튼을 따로 붙여요 (아래).
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("kakao")?.closest(".sign")?.setAttribute("hidden", "");
+  // 자주 묻는 질문: 'DM'·인스타 링크 대신 누를 수 없는 '봉군이의 인스타그램 @im.bonggoon' 글자로 (맨 아래 안내는 링크를 풀어 글자만)
+  const more = document.querySelector("#faqMore a");
+  if (more) more.replaceWith(...more.childNodes);
+  document.querySelectorAll("#faq .dm").forEach((s) => s.replaceWith(instaAsk()));
   document.querySelectorAll('a[href*="instagram.com"]').forEach((a) => a.setAttribute("hidden", ""));
   // 결과 카드·친해지기 엔딩엔 누를 수 없는 안내 글자만 남겨요 (링크·버튼 금지). 언어 전환은 새로고침이라 지금 언어로 한 번만 넣으면 돼요
   // MEET 카드: 웹은 인스타 DM 문의가 주 버튼이지만, 토스는 인스타를 숨기니 입양 신청서를 주 버튼으로, 설명도 신청서 쪽으로
@@ -21,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("meetDesc").textContent = en
       ? "Please take the match score just for fun. The real connection starts with the adoption form."
       : "궁합은 재미로 봐 주세요. 진짜 인연은 입양 신청서에서 시작돼요.";
-    form.closest(".sign").append(instaText()); // 카드 맨 아래 (예전 인스타 버튼 자리)
+    form.parentElement.append(instaText()); // 카드 맨 아래 (예전 인스타 버튼 자리). #meetAsk 안이라 adopted면 같이 숨어요
   }
   document.getElementById("bInsta")?.replaceWith(instaText()); // 엔딩 링크는 아예 빼요
   // 임보 일기 카드 맨 아래에도 같은 안내 글자 (웹은 사진이 게시물 링크라 필요 없어요). 카드 간격 10px + 14px = 위 24px
@@ -40,6 +44,16 @@ function instaText(){
   nb.textContent = tag;
   p.append(before, nb);
   return p;
+}
+// '인스타 DM으로 물어봐 주세요' 자리에 들어가는 글자 (문장 안에 그대로 끼워요)
+function instaAsk(){
+  const en = document.documentElement.lang === "en";
+  const nb = document.createElement("span");
+  nb.style.whiteSpace = "nowrap";
+  nb.textContent = en ? "@im.bonggoon" : "@im.bonggoon으로";
+  const f = document.createDocumentFragment();
+  f.append(en ? "ask us on Bonggoon's Instagram " : "봉군이의 인스타그램 ", nb, en ? "" : " 물어봐 주세요");
+  return f;
 }
 
 // 웹뷰가 숫자·주소를 자동 링크로 바꾸지 않게 (위 안내 글자가 눌리지 않도록)
@@ -93,14 +107,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const b = document.getElementById("bShare");
   if (!b) return;
   if (!window.ReactNativeWebView) { b.hidden = true; return; }
-  const en = document.documentElement.lang === "en";
   b.onclick = async () => {
     window.track?.("친해지기-엔딩공유"); window.trackOnce?.("3-공유-사람");
     try {
       const link = await getTossShareLink("intoss://bonggoon-quest");
-      await share({ message: (en
-        ? "I got close to Bonggoon, an 8-year-old dog waiting for a family. Give it a try too!"
-        : "가족을 기다리는 8살 봉군이와 친해졌어요. 봉군이랑 친해지기, 같이 해 봐요!") + "\n" + link });
+      await share({ message: window.bondShareMsg() + "\n" + link }); // 문구는 index.html과 같이 (입양 상태 반영)
     } catch (e) {}
   };
 });
