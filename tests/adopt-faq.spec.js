@@ -129,3 +129,31 @@ for (const [lang, url, more, fee] of [
   expect(await page.evaluate(() => document.body.innerText)).not.toContain("DM");
   await expect(page.locator("#bBack")).toBeHidden(); // 자체 뒤로가기는 계속 숨김
 });
+
+for (const url of ["./", "./dist/"]) test(`ADOPT_STATUS 오타면 waiting으로 + 콘솔 경고, 오류 없음 (${url})`, async ({ page }) => {
+  test.skip(url !== "./" && !!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  const warns = [], errors = [];
+  page.on("console", (m) => { if (m.type() === "warning") warns.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await withStatus(page, "adoptd");
+  await page.goto(url);
+  await expect(page.locator("#adoptBadge")).toHaveText("가족을 기다려요");
+  await expect(page.locator("#faq")).toBeVisible();
+  await expect(page.locator("#profileForm")).toBeVisible();
+  await page.goto(url + "#result-w-94"); await page.reload();
+  await expect(page.locator("#meetForm")).toBeVisible();
+  await expect(page.locator("#meetTalk")).toBeHidden();
+  await expect(page.locator("#meetDone")).toBeHidden();
+  expect(await page.evaluate(() => shareMsg)).toContain("가족을 기다리는 8살 봉군이");
+  expect(warns.some((w) => w.includes('ADOPT_STATUS "adoptd"'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+for (const url of ["./", "./dist/"]) test(`자주 묻는 질문은 처음에 모두 접힌 채 시작 (open 속성 없음) (${url})`, async ({ page }) => {
+  test.skip(url !== "./" && !!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  await page.goto(url);
+  const ds = page.locator("#faq details");
+  await expect(ds).toHaveCount(5);
+  expect(await ds.evaluateAll((els) => els.filter((d) => d.open || d.hasAttribute("open")).length)).toBe(0);
+  for (const p of await page.locator("#faq details p").all()) await expect(p).toBeHidden();
+});
