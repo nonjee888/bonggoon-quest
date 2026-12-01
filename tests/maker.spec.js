@@ -8,12 +8,12 @@ const gc = (page) => page.addInitScript(() => { window.__trackTest = true; windo
 // 캔버스에 쓴 글자를 기록하면서 틀 하나를 그려요 → { w, h, texts, png, qr: 그리는 동안 QR을 만든 횟수 }
 // (홍보물은 폰 화면으로 보니 QR을 넣지 않아요 → 늘 0이어야 해요)
 const render = (page, kind, k) => page.evaluate(async ([kind, k]) => {
-  const seen = []; const f = CanvasRenderingContext2D.prototype.fillText, Q = window.QRCode; let qr = 0, right = 0;
+  const seen = []; const f = CanvasRenderingContext2D.prototype.fillText, Q = window.QRCode; let qr = 0, right = 0; const font = {};
   // right: 가장 오른쪽 글자 끝 (팻말 안쪽 984px을 넘으면 글자가 넘친 거예요)
-  CanvasRenderingContext2D.prototype.fillText = function (t, X, ...r) { seen.push(t); right = Math.max(right, X + this.measureText(t).width); return f.call(this, t, X, ...r); };
+  CanvasRenderingContext2D.prototype.fillText = function (t, X, ...r) { seen.push(t); font[t] = parseInt(this.font.match(/(\d+)px/)[1]); right = Math.max(right, X + this.measureText(t).width); return f.call(this, t, X, ...r); };
   window.QRCode = function (...a) { qr++; return Q && new Q(...a); };
   try { const c = await buildPromo(kind, k);
-    return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length, qr, right }; }
+    return { w: c.width, h: c.height, texts: seen, png: c.toDataURL("image/png").length, qr, right, font }; }
   finally { CanvasRenderingContext2D.prototype.fillText = f; window.QRCode = Q; }
 }, [kind, k]);
 
@@ -59,6 +59,8 @@ test("틀 3가지: 캔버스 크기, 고른 일기의 캡션·날짜, 프로필 
   expect(card.qr).toBe(0); // QR 대신 글자 두 줄 (오너가 정한 문구)
   expect(card.texts).toEqual(expect.arrayContaining(["낯가리는 봉군이와 친해져 볼래요?", "프로필 링크에서 앱을 열어 보세요"]));
   expect(card.right).toBeLessThanOrEqual(985);
+  // 캡션은 하단 큰 줄보다 확실히 작게 (오너 의견)
+  expect(card.font["봉군이 임시보호 시작 🐕"]).toBeLessThanOrEqual(card.font["낯가리는 봉군이와 친해져 볼래요?"] - 16);
 
   const story = await render(page, "story", 33);
   expect([story.w, story.h]).toEqual([1080, 1920]);
