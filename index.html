@@ -240,6 +240,15 @@ p{margin:0}
 .scene .d4{left:22%;bottom:31%;height:27%;animation:br 3.2s steps(4) infinite;transform-origin:50% 100%}
 .scene .d4.yawn{visibility:hidden}.s4.y .d4.sleep{visibility:hidden}.s4.y .d4.yawn{visibility:visible}.s4.y .z{display:none}
 @media (prefers-reduced-motion:reduce){.scene *{animation:none!important;transition:none!important}}
+/* 홍보물 만들기 (?maker, 임보자 전용) */
+#maker,.mstep{gap:var(--gap)}
+.mstep{display:flex;flex-direction:column}
+.mh{font-size:22px;color:var(--grass-dark)}
+.mtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mtabs .opt{justify-content:center;text-align:center}
+.mtabs .opt[aria-pressed="true"]{background:var(--gold)}
+#mPrev canvas,#mImg{display:block;max-width:100%;max-height:60vh;width:auto;height:auto;align-self:center;border:3px solid var(--ink);-webkit-touch-callout:default}
+#mPrev{display:flex;justify-content:center;min-height:120px}
 </style>
 
 <div class="wrap">
@@ -424,6 +433,37 @@ p{margin:0}
     <p class="small" id="faqMore"><a href="https://www.instagram.com/im.bonggoon/" target="_blank" rel="noopener" data-en="Want to know more? Please &lt;span class=&quot;dm&quot;&gt;ask us by Instagram DM&lt;/span&gt;">더 궁금하면 <span class="dm">인스타 DM으로 물어봐 주세요</span></a></p>
   </section>
 
+  <!-- 임보자 전용 홍보물 만들기: 숨은 주소 ?maker 로만 열려요. 메뉴·링크 어디에도 없고, 토스 dist에선 열리지 않아요 -->
+  <section class="sign" id="maker" hidden>
+    <span class="tag">MAKER</span>
+    <h2 class="panel-h" data-en="Make a promo image">홍보물 만들기</h2>
+    <div class="mstep" id="mStep1">
+      <h3 class="mh" data-en="① Pick a diary entry">① 일기 고르기</h3>
+      <div class="dgrid" id="mGrid"></div>
+      <p class="dcap" id="mPick" aria-live="polite"></p>
+      <button class="btn" id="mNext" type="button" data-en="Next">다음</button>
+    </div>
+    <div class="mstep" id="mStep2" hidden>
+      <h3 class="mh" data-en="② Pick a layout">② 틀 고르기</h3>
+      <div class="mtabs" role="group" aria-label="틀" data-en-aria-label="Layout">
+        <button class="opt" type="button" data-kind="card" aria-pressed="true" data-en="Card">카드뉴스</button>
+        <button class="opt" type="button" data-kind="story" aria-pressed="false" data-en="Story">스토리</button>
+        <button class="opt" type="button" data-kind="profile" aria-pressed="false" data-en="Profile">입양 프로필</button>
+      </div>
+      <div id="mPrev" role="img" aria-label="미리보기" data-en-aria-label="Preview"></div>
+      <button class="btn" id="mMake" type="button" data-en="Make">만들기</button>
+      <button class="again" id="mBack1" type="button" data-en="← Pick another entry">← 일기 다시 고르기</button>
+    </div>
+    <div class="mstep" id="mStep3" hidden>
+      <h3 class="mh" data-en="③ Save and post">③ 저장하고 올리기</h3>
+      <img id="mImg" alt="완성된 홍보 이미지" data-en-alt="Your finished promo image">
+      <button class="btn" id="mSave" type="button" data-en="Save image">이미지 저장</button>
+      <button class="btn alt" id="mStory" type="button" data-en="Post to Instagram Story">인스타 스토리에 올리기</button>
+      <span class="toast" id="mToast" role="status"></span>
+      <button class="again" id="mBack2" type="button" data-en="← Pick another layout">← 틀 다시 고르기</button>
+    </div>
+  </section>
+
   <footer class="ground" data-en="© 2026 Bonggoon's foster carer&lt;br&gt;Please don't use the photos or text without permission.">© 2026 봉군이 임시보호자<br>사진과 글을 무단으로 사용하지 말아 주세요.</footer>
 
   <div id="loader" hidden role="dialog" aria-modal="true" aria-label="면허증 만들기" data-en-aria-label="Making your license">
@@ -491,11 +531,14 @@ if (EN) {
 const KAKAO_JS_KEY = "6fa94330683a60c696fe08b1c50fe356";
 
 const PAGE_URL = location.origin + location.pathname;
+// 임보자 전용 홍보물 만들기: 숨은 주소 ?maker 로만 열려요 (메뉴·링크 없음). 토스 미니앱(dist)에선 열지 않아요
+const MAKER = new URLSearchParams(location.search).has("maker") && !window.__toss;
 
 // ▼ 방문 통계 (GoatCounter: 무료, 쿠키·개인정보 수집 없음). goatcounter.com에서 만든 사이트 코드를 따옴표 안에 넣으면 켜져요.
 const GC_CODE = "bonggoon";
 // 자동 테스트·CI 브라우저(navigator.webdriver)에서는 집계하지 않아요
-const TRACK_ON = !!GC_CODE && (!navigator.webdriver || window.__trackTest);
+// 홍보물 만들기(?maker)는 오너만 쓰는 화면이라 페이지뷰·이벤트 모두 보내지 않아요
+const TRACK_ON = !!GC_CODE && !MAKER && (!navigator.webdriver || window.__trackTest);
 if (TRACK_ON && !window.goatcounter?.count) {
   const sc = document.createElement("script");
   sc.src = "https://gc.zgo.at/count.v4.js"; sc.async = true; sc.crossOrigin = "anonymous";
@@ -510,7 +553,9 @@ function track(name){
 // "사람 수" 이벤트: 기기당 처음 한 번만 보내요 (위 이벤트는 누를 때마다 셈). 저장소가 막혀 있으면 이 페이지에서 한 번만.
 const SENT = new Set();
 function trackOnce(name){
-  if (SENT.has(name)) return; SENT.add(name);
+  // 통계가 꺼져 있으면(?maker·자동 테스트) gc1: 키도 쓰지 않아요
+  if (!TRACK_ON || SENT.has(name)) return;
+  SENT.add(name);
   try { if (localStorage.getItem("gc1:" + name)) return; localStorage.setItem("gc1:" + name, "1"); } catch(e) {}
   track(name);
 }
@@ -535,13 +580,15 @@ const UA = navigator.userAgent, IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(UA)
 // 앱 안 브라우저(카톡·인스타 등)는 저장·공유 창이 막혀 있어요. 진짜 브라우저로 넘길 주소 (결과는 ?result= 로 이어받아요)
 function externalUrl(){
   const r = (lastResult || "").replace("#result-", "");
-  const u = PAGE_URL + (r ? "?result=" + r : "");
+  const u = PAGE_URL + (MAKER ? "?maker" : r ? "?result=" + r : "");
   if (IN_KAKAO) return "kakaotalk://web/openExternal?url=" + encodeURIComponent(u);
   if (IS_ANDROID) return "intent://" + u.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end";
   return "";
 }
 const EXT_LABEL = IN_KAKAO ? L("다른 브라우저로 열기", "Open in another browser") : L("크롬으로 열기", "Open in Chrome");
-const licFile = () => new File([readyBlob], "bonggoon-license.jpg", {type:"image/jpeg"});
+let fileName = "bonggoon-license.jpg"; // 홍보물 만들기에선 bonggoon-promo.jpg
+const licFile = () => new File([readyBlob], fileName, {type:"image/jpeg"});
+const READY = () => MAKER ? L("이미지가 완성됐어요!", "Your image is ready!") : L("면허증이 완성됐어요!", "Your license is ready!");
 const canShareFile = () => !IN_APP && !!navigator.canShare?.({files:[licFile()]});
 
 // 이미지엔 링크를 넣을 수 없어서, 저장 버튼을 누르는 순간 테스트 링크를 복사해 둬요 (스토리 링크 스티커에 붙여넣기용)
@@ -569,8 +616,7 @@ async function startLicense(m){
 async function buildLicense(W=1080, H=1920, topOnly=false){
   const card = await html2canvas(document.querySelector("#result .license"), {scale:3, backgroundColor:null});
   const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d");
-  x.fillStyle="#62B43A"; x.fillRect(0,0,W,H); x.fillStyle="#58A833";
-  for(let gy=0;gy<H;gy+=40) for(let gx=0;gx<W;gx+=40) if(((gx+gy)/40)%2) x.fillRect(gx,gy,40,40);
+  pxGrass(x, W, H);
   const sh = topOnly ? Math.min(card.height, card.width*1.35) : card.height;
   if (topOnly) {
     const k = Math.min((W-80)/card.width, (H-80)/sh), w = card.width*k, h = sh*k;
@@ -578,7 +624,7 @@ async function buildLicense(W=1080, H=1920, topOnly=false){
   } else {
     // 스토리용: 위 '너도 해 봐' 안내 → 면허증 → 아래 입양 문구 → 링크·멘션 스티커 붙일 빈 공간
     try { await document.fonts.ready; } catch(e) {}
-    const sign = (X,Y,w,h,fill) => { x.fillStyle="#2B1D10"; x.fillRect(X+12,Y+12,w,h); x.fillRect(X,Y,w,h); x.fillStyle=fill; x.fillRect(X+7,Y+7,w-14,h-14); };
+    const sign = (X,Y,w,h,fill) => pxSign(x,X,Y,w,h,fill);
     sign(70, 50, 940, 110, "#FFF4D2");
     x.textBaseline = "alphabetic"; x.textAlign = "center";
     x.fillStyle = "#2B1D10"; x.font = "56px 'Do Hyeon', 'Gothic A1', sans-serif"; x.fillText(L("나의 봉군이 산책 궁합 🐶", "My walk match with Bonggoon 🐶"), W/2, 125);
@@ -591,7 +637,14 @@ async function buildLicense(W=1080, H=1920, topOnly=false){
     x.fillStyle = "#2B1D10"; x.font = "700 34px 'Gothic A1', sans-serif"; x.textAlign = "center";
     x.fillText(ADOPTED ? L("봉군이는 가족을 만났어요 🏡", "Bonggoon has found a family 🏡") : L("봉군이는 평생 가족을 기다리고 있어요 🏡", "Bonggoon is waiting for a forever family 🏡"), W/2, by + 57);
   }
-  // JPEG: Instagram's share target rejects some PNGs; fall back to dataURL if toBlob gives null (older iOS)
+  return toJpeg(c);
+}
+// 면허증: 픽셀 풀밭 바탕, 나무 팻말(잉크 테두리 + 그림자). JPEG 변환은 홍보물도 같이 써요
+function pxGrass(x, W, H){ x.fillStyle="#62B43A"; x.fillRect(0,0,W,H); x.fillStyle="#58A833";
+  for(let gy=0;gy<H;gy+=40) for(let gx=0;gx<W;gx+=40) if(((gx+gy)/40)%2) x.fillRect(gx,gy,40,40); }
+function pxSign(x, X,Y,w,h,fill){ x.fillStyle="#2B1D10"; x.fillRect(X+12,Y+12,w,h); x.fillRect(X,Y,w,h); x.fillStyle=fill; x.fillRect(X+7,Y+7,w-14,h-14); }
+// JPEG: Instagram's share target rejects some PNGs; fall back to dataURL if toBlob gives null (older iOS)
+async function toJpeg(c){
   let blob = await new Promise(r=>c.toBlob(r,"image/jpeg",0.92));
   if (!blob) blob = await (await fetch(c.toDataURL("image/jpeg",0.92))).blob();
   return blob;
@@ -608,7 +661,7 @@ function showLink(text, href, download){ const a = document.getElementById("open
 // ponytail: a real <a download> with a data: URL, tapped by the viewer — Android browsers fail scripted blob downloads ("저장에 실패했습니다")
 function offerDownload(msg){
   const r = new FileReader();
-  r.onload = ()=>{ setMsg(msg); showLink(L("사진 저장하기", "Save photo"), r.result, "bonggoon-license.jpg"); document.getElementById("openExternal").className = "btn"; };
+  r.onload = ()=>{ setMsg(msg); showLink(L("사진 저장하기", "Save photo"), r.result, fileName); document.getElementById("openExternal").className = "btn"; };
   r.readAsDataURL(readyBlob);
 }
 // Pick what this browser can really do, and name the button after it
@@ -629,14 +682,14 @@ function loaderDone(){
                                   "This app won't let you save directly. Press and hold the image to save it, or choose 'Open in external browser' from the ⋯ menu at the top right."));
       if (externalUrl()) showLink(EXT_LABEL, externalUrl());
     } else if (IS_IOS && canShareFile()) {
-      setMsg(L("면허증이 완성됐어요! 다음 화면에서 '이미지 저장'을 눌러 주세요.", "Your license is ready! On the next screen, tap 'Save Image'."));
+      setMsg(READY() + L(" 다음 화면에서 '이미지 저장'을 눌러 주세요.", " On the next screen, tap 'Save Image'."));
       btn.textContent = L("사진첩에 저장하기", "Save to Photos"); btn.hidden = false;
     } else {
-      offerDownload(L("면허증이 완성됐어요! 아래 버튼을 눌러 저장해 주세요.", "Your license is ready! Tap the button below to save it."));
+      offerDownload(READY() + L(" 아래 버튼을 눌러 저장해 주세요.", " Tap the button below to save it."));
     }
   } else {
     if (canShareFile()) {
-      setMsg(L("면허증이 완성됐어요! 다음 화면에서 인스타그램 → 스토리를 골라 주세요.", "Your license is ready! On the next screen, pick Instagram → Story."));
+      setMsg(READY() + L(" 다음 화면에서 인스타그램 → 스토리를 골라 주세요.", " On the next screen, pick Instagram → Story."));
       btn.textContent = L("인스타그램으로 보내기", "Send to Instagram"); btn.hidden = false;
     } else if (IN_APP && externalUrl()) {
       showImage(L("이 앱 안에서는 인스타로 바로 보낼 수 없어요. 아래 버튼으로 브라우저에서 열면 바로 보낼 수 있어요.", "This app can't send to Instagram directly. Open it in a browser with the button below and you can send it right away."));
@@ -650,7 +703,7 @@ function loaderDone(){
   }
 }
 async function shareFile(){
-  const toast = document.getElementById("saveToast");
+  const toast = document.getElementById(MAKER ? "mToast" : "saveToast");
   try{
     await navigator.share({files:[licFile()]});
     loaderClose();
@@ -718,7 +771,7 @@ const LD = (()=>{
   };
 })();
 function loaderOpen(){
-  document.getElementById("loaderMsg").textContent = L("면허증을 만드는 중이에요...", "Making your license...");
+  document.getElementById("loaderMsg").textContent = MAKER ? L("이미지를 만드는 중이에요...", "Making your image...") : L("면허증을 만드는 중이에요...", "Making your license...");
   document.getElementById("shareNow").hidden = true;
   document.getElementById("readyImg").hidden = true; document.getElementById("openExternal").hidden = true; document.getElementById("openExternal").className = "btn alt";
   document.getElementById("sq").hidden = false; document.getElementById("qrBox").hidden = true; document.getElementById("copyNote").hidden = true;
@@ -997,7 +1050,11 @@ const DIARY_POST = {
 };
 // 공개 규칙(사람마다): 처음 온 날 Day 1, 그 뒤 한국 날짜가 다른 날 다시 올 때마다 1편씩. 같은 날 여러 번 와도 1편.
 const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); // "2026-11-26" (한국 날짜)
-{ const today = kstDay();
+// 일기 날짜 "10-04" → "10월 4일" / "Oct 4" (임보 일기·홍보물 만들기)
+const date = (md) => EN ? new Date(`2026-${md}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+                        : `${+md.slice(0, 2)}월 ${+md.slice(3)}일`;
+// ?maker에선 일기 카드가 안 보이니 이 블록을 통째로 건너뛰어요 (diaryNew·diary·follow 저장값을 건드리지 않게)
+if (!MAKER) { const today = kstDay();
   // 임보 D+N: 2026-10-04(임보 시작일)이 D+1
   $("dDay").textContent = "D+" + (Math.round((Date.parse(today) - Date.parse("2026-10-04")) / 864e5) + 1);
   // 새 일기 배지 (모든 방문자 자동): localStorage "diaryNew" = { base: 처음 온 때 일기 수, seen: 마지막으로 읽은 때 일기 수 }.
@@ -1019,8 +1076,6 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
       if (st.last !== today && n < DIARY.length) { n++; fresh = true; } }
     localStorage.setItem("diary", JSON.stringify({ n, last: today }));
   } catch (e) { n = 1; fresh = false; } // 저장소가 막혀 있으면 Day 1만 (매번 '새 일기' 표시는 안 해요)
-  const date = (md) => EN ? new Date(`2026-${md}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
-                          : `${+md.slice(0, 2)}월 ${+md.slice(3)}일`;
   const cells = [];
   // 큰 사진을 감싸는 진짜 링크 (키보드·화면낭독·팝업 차단 모두 링크 그대로). 게시물 있는 일기에서만 씌워요
   const pa = Object.assign(document.createElement("a"), { id: "dPhotoLink", className: "dplink", target: "_blank", rel: "noopener" });
@@ -1061,9 +1116,10 @@ const kstDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   $("dNews").onclick = () => { const k = Math.max(F.seen, F.base); // 새 일기 중 첫 편 (잠긴 칸은 안 열어요)
     open(k); read(k); $("diary").scrollIntoView({ behavior: "smooth", block: "start" }); };
   news(); }
-addEventListener("hashchange", preview); preview();
+if (!MAKER) { addEventListener("hashchange", preview); preview(); }
 // 다른 브라우저로 넘어왔을 때(#result-w-94) 같은 결과를 다시 보여줘요
-{ const m = location.hash.match(/^#result-([wnsg])-(\d{2,3})$/) || location.search.match(/[?&]result=([wnsg])-(\d{2,3})/);
+// ?maker에선 결과 화면 코드를 돌리지 않아요
+if (!MAKER) { const m = location.hash.match(/^#result-([wnsg])-(\d{2,3})$/) || location.search.match(/[?&]result=([wnsg])-(\d{2,3})/);
   if (m) showResult(m[1], Math.min(100, +m[2])); }
 // 카톡 안에서 열리면 처음부터 진짜 브라우저로 넘겨요 (한 번만)
 if (IN_KAKAO) { try{ if (!sessionStorage.getItem("ext")) { sessionStorage.setItem("ext","1"); location.href = externalUrl(); } }catch(e){} }
@@ -1265,7 +1321,7 @@ $("bShare").onclick = () => {
     navigator.clipboard?.writeText(t).then(() => { toast.textContent = L("공유 문구를 복사했어요. 친구에게 붙여 넣어 주세요.", "Share message copied. Paste it to a friend."); }, () => {});
   }
 };
-if (location.hash === "#bond") bOpen();
+if (location.hash === "#bond" && !MAKER) bOpen();
 
 // 봉군이 사진 넘기기: swipe works natively (scroll-snap); buttons and counter follow the scroll position
 (function gallery(){
@@ -1285,6 +1341,126 @@ if (location.hash === "#bond") bOpen();
   tr.addEventListener("scroll", () => requestAnimationFrame(sync), {passive:true});
   sync();
 })();
+
+// 홍보물 만들기 틀 3가지: 고른 일기 사진·캡션(인스타 그대로) + 사이트에 이미 있는 프로필 사실만 써요.
+// 사진은 같은 출처(img/diary)라 캔버스가 오염되지 않아 저장돼요. 글꼴은 그 글자들을 불러온 뒤에 그려요.
+const PROMO = { card: [1080, 1350], story: [1080, 1920], profile: [1080, 1350] };
+// 흰 바탕 깔끔형 (오너가 고른 입양 프로필 카드 pfc-1과 같은 구성): 둥근 사진, 주황 점 라벨, 굵은 검정 제목, 얇은 회색 선
+const BLACK = "#222222", GRAY = "#8A8A8A", ORANGE = "#E8743B", LINE = "#E6E6E6", GA = "'Gothic A1', sans-serif";
+async function buildPromo(kind, k){
+  const [W, H] = PROMO[kind], [f, md, ko, en] = DIARY[k];
+  const label = `${L("임보 일기", "Foster diary")} · Day ${k + 1}`, when = date(md);
+  const cap = L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
+  // 이미지는 대부분 인스타에서 폰으로 봐서 화면 속 QR은 찍을 수 없어요 → 프로필 링크 안내 글자로
+  const ask = L("낯가리는 봉군이와 친해져 볼래요?", "Want to make friends with shy Bonggoon?"), via = L("프로필 링크에서 앱을 열어 보세요", "Open the app via the link in bio");
+  const handle = "@im.bonggoon";
+  // 프로필 사실은 화면의 프로필 카드에서 그대로 읽어요 (나이·몸무게·성별 순서 → 나이·성별·몸무게 + 중성화 완료)
+  const stat = [...$("profile").querySelectorAll(".stat strong")].map((s) => s.textContent);
+  const facts = [stat[0], stat[2], stat[1], L("중성화 완료", "Neutered")];
+  // 입양 상태: 라벨은 기다리는 동안 '입양 가족 모집', 상담 중·가족을 만났으면 첫 화면 배지 글자 그대로
+  const pLabel = ADOPT === "waiting" ? L("입양 가족 모집", "Looking for a family") : $("adoptBadge").textContent;
+  const title = ADOPTED ? [L("봉군이가", "Bonggoon has"), L("가족을 만났어요", "found a family")]
+                        : [L("봉군이의", "Bonggoon is looking"), L("평생 가족을 찾아요", "for a forever family")];
+  const all = [label, when, cap, ask, via, handle, pLabel, ...title, ...facts].join("");
+  try { await Promise.all([document.fonts.load(`700 48px 'Gothic A1'`, all), document.fonts.load(`48px 'Gothic A1'`, all)]); await document.fonts.ready; } catch (e) {}
+  const img = new Image(); img.src = `img/diary/${f}.jpg`; await img.decode();
+
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.textBaseline = "alphabetic"; x.textAlign = "left";
+  // 왼쪽 X에서, 넘치면(maxW) 글자 크기를 줄여서 한 줄에. right=true면 X가 오른쪽 끝
+  const text = (t, X, Y, weight, px, maxW, color, right) => { x.font = `${weight} ${px}px ${GA}`; const w = x.measureText(t).width;
+    if (w > maxW) x.font = `${weight} ${Math.floor(px * maxW / w)}px ${GA}`;
+    x.fillStyle = color; x.fillText(t, right ? X - x.measureText(t).width : X, Y); return x.measureText(t).width; };
+  const photo = (X, Y, w, h, r = 36) => { // 모서리 둥글게, 가운데를 꽉 채워 자르기
+    x.save(); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r);
+    x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.clip();
+    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / s, sh = h / s;
+    x.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, X, Y, w, h); x.restore(); };
+  const dotLabel = (t, Y, px = 32) => { x.fillStyle = ORANGE; x.beginPath(); x.arc(92, Y - px * 0.36, 8, 0, Math.PI * 2); x.fill();
+    text(t, 112, Y, "700", px, 600, ORANGE); };
+  const rule = (Y) => { x.fillStyle = LINE; x.fillRect(80, Y, 920, 2); };
+  const caption = (Y, px, lh) => { x.font = `700 ${px}px ${GA}`; x.fillStyle = BLACK;
+    wrapText(x, cap, 920, 2).forEach((t, i) => x.fillText(t, 80, Y + i * lh)); };
+
+  if (kind === "card") {
+    // 글자 위계: 하단 굵은 줄(54px) > 캡션(38px) > 라벨·날짜(32·30px)
+    photo(80, 80, 920, 820);
+    dotLabel(label, 960); text(when, 1000, 960, "", 30, 300, GRAY, true);
+    caption(1022, 38, 54); // 두 줄이어도 아래 선(1110) 위에서 끝나요
+    rule(1110);
+    text(ask, 80, 1186, "700", 54, 920, BLACK);
+    const hw = text(handle, 1000, 1240, "", 30, 300, GRAY, true);
+    text(via, 80, 1240, "", 30, 920 - hw - 32, GRAY);
+  } else if (kind === "story") {
+    // 위는 인스타 진행 막대 자리라 비우고, 아래 약 380px은 링크 스티커 붙일 빈 자리 (면허증 스토리와 같은 방식)
+    photo(80, 160, 920, 1150);
+    dotLabel(label, 1390, 34); text(when, 1000, 1390, "", 32, 300, GRAY, true);
+    caption(1466, 48, 66);
+  } else {
+    photo(80, 80, 920, 780);
+    dotLabel(pLabel, 948);
+    title.forEach((t, i) => text(t, 80, 1045 + i * 95, "700", 72, 920, BLACK));
+    rule(1172);
+    // 정보 줄: '8살 | 남아 | 9.3kg | 중성화 완료' (세로 선으로 나눔) + 오른쪽 회색 @im.bonggoon
+    const hw = text(handle, 1000, 1240, "", 30, 300, GRAY, true);
+    x.font = `34px ${GA}`; const gap = 56, tw = facts.reduce((a, t) => a + x.measureText(t).width, 0) + gap * (facts.length - 1);
+    const px = Math.min(34, Math.floor(34 * (920 - hw - 32) / tw));
+    let X = 80;
+    facts.forEach((t, i) => { if (i) { x.fillStyle = "#D9D9D9"; x.fillRect(X + gap / 2 - 1, 1212, 2, 30); X += gap; }
+      X += text(t, X, 1240, "", px, 920, BLACK); });
+  }
+  return c;
+}
+// maxW 안에서 띄어쓰기 단위로 줄바꿈 (긴 단어는 글자 단위), maxLines를 넘으면 마지막 줄 끝을 '…'로
+function wrapText(x, t, maxW, maxLines){
+  const lines = []; let cur = "";
+  for (const w of t.split(" ")) {
+    const tw = cur ? cur + " " + w : w;
+    if (x.measureText(tw).width <= maxW) { cur = tw; continue; }
+    if (cur) lines.push(cur);
+    cur = "";
+    for (const ch of w) { if (cur && x.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ""; } cur += ch; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length <= maxLines) return lines;
+  const out = lines.slice(0, maxLines); let last = [...out[maxLines - 1]];
+  while (last.length && x.measureText(last.join("").trimEnd() + "…").width > maxW) last.pop();
+  out[maxLines - 1] = last.join("").trimEnd() + "…";
+  return out;
+}
+if (MAKER) {
+  let mk = DIARY.length - 1, kind = "card", cur = null, mBlob = null;
+  // 다른 화면은 모두 숨기고 홍보물 만들기만 (저장 창 #loader·바닥글은 그대로)
+  for (const el of $("maker").parentElement.children) if (!["maker", "loader"].includes(el.id) && el.tagName !== "FOOTER") el.hidden = true;
+  $("maker").hidden = false; fileName = "bonggoon-promo.jpg";
+  $("readyImg").alt = L("완성된 홍보 이미지", "Your finished promo image");
+  const step = (n) => [1, 2, 3].forEach((i) => { $("mStep" + i).hidden = i !== n; });
+  const cells = DIARY.map(([f], k) => { // 잠금 규칙 없이 34편 모두 고를 수 있어요
+    const b = document.createElement("button"); b.type = "button";
+    b.innerHTML = `<img src="img/diary/${f}.jpg" loading="lazy" decoding="async">`; b.firstChild.alt = `Day ${k + 1}`;
+    b.onclick = () => pick(k); $("mGrid").append(b); return b; });
+  const pick = (k) => { mk = k; const [, md, ko, en] = DIARY[k];
+    $("mPick").textContent = `Day ${k + 1} · ${L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`)}`;
+    cells.forEach((c, i) => c.setAttribute("aria-pressed", i === k)); };
+  pick(mk);
+  const draw = () => { const p = buildPromo(kind, mk); cur = p;
+    p.then((c) => { if (cur === p) $("mPrev").replaceChildren(c); }, () => { $("mPrev").textContent = L("이미지를 만들지 못했어요.", "Couldn't make the image."); }); };
+  $("mNext").onclick = () => { step(2); draw(); $("maker").scrollIntoView({ block: "start" }); };
+  document.querySelectorAll(".mtabs .opt").forEach((b) => { b.onclick = () => {
+    kind = b.dataset.kind; document.querySelectorAll(".mtabs .opt").forEach((o) => o.setAttribute("aria-pressed", o === b)); draw(); }; });
+  $("mMake").onclick = async () => {
+    try { mBlob = await toJpeg(await cur); } catch (e) { $("mPrev").textContent = L("이미지를 만들지 못했어요.", "Couldn't make the image."); return; }
+    $("mImg").src = URL.createObjectURL(mBlob); $("mStory").hidden = kind !== "story"; $("mToast").textContent = "";
+    step(3); $("maker").scrollIntoView({ block: "start" }); };
+  // 저장·스토리는 면허증과 같은 저장 창 흐름(loaderDone)을 그대로 써요: 모바일은 공유시트/꾹 눌러 저장, PC는 다운로드
+  const go = (m) => { readyBlob = mBlob; mode = m; copied = false;
+    if (m === "story") try { navigator.clipboard?.writeText(STORY_LINK).then(() => { copied = true; }, () => {}); } catch (e) {}
+    loaderOpen(); setTimeout(loaderDone, 600); }; // 복사 결과를 기다려 '링크 복사됐어요' 안내를 붙여요
+  $("mSave").onclick = () => go("save");
+  $("mStory").onclick = () => go("story");
+  $("mBack1").onclick = () => step(1);
+  $("mBack2").onclick = () => { step(2); draw(); };
+}
 </script>
 </body>
 </html>
