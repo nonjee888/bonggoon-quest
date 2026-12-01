@@ -639,7 +639,7 @@ async function buildLicense(W=1080, H=1920, topOnly=false){
   }
   return toJpeg(c);
 }
-// 면허증·홍보물 공통: 픽셀 풀밭 바탕, 나무 팻말(잉크 테두리 + 그림자), JPEG로 바꾸기
+// 면허증: 픽셀 풀밭 바탕, 나무 팻말(잉크 테두리 + 그림자). JPEG 변환은 홍보물도 같이 써요
 function pxGrass(x, W, H){ x.fillStyle="#62B43A"; x.fillRect(0,0,W,H); x.fillStyle="#58A833";
   for(let gy=0;gy<H;gy+=40) for(let gx=0;gx<W;gx+=40) if(((gx+gy)/40)%2) x.fillRect(gx,gy,40,40); }
 function pxSign(x, X,Y,w,h,fill){ x.fillStyle="#2B1D10"; x.fillRect(X+12,Y+12,w,h); x.fillRect(X,Y,w,h); x.fillStyle=fill; x.fillRect(X+7,Y+7,w-14,h-14); }
@@ -1345,73 +1345,69 @@ if (location.hash === "#bond" && !MAKER) bOpen();
 // 홍보물 만들기 틀 3가지: 고른 일기 사진·캡션(인스타 그대로) + 사이트에 이미 있는 프로필 사실만 써요.
 // 사진은 같은 출처(img/diary)라 캔버스가 오염되지 않아 저장돼요. 글꼴은 그 글자들을 불러온 뒤에 그려요.
 const PROMO = { card: [1080, 1350], story: [1080, 1920], profile: [1080, 1350] };
-const INK = "#2B1D10", CREAM = "#FFF4D2", MUTED = "#6E5A3F", DH = "'Do Hyeon', 'Gothic A1', sans-serif", GA = "'Gothic A1', sans-serif";
+// 흰 바탕 깔끔형 (오너가 고른 입양 프로필 카드 pfc-1과 같은 구성): 둥근 사진, 주황 점 라벨, 굵은 검정 제목, 얇은 회색 선
+const BLACK = "#222222", GRAY = "#8A8A8A", ORANGE = "#E8743B", LINE = "#E6E6E6", GA = "'Gothic A1', sans-serif";
 async function buildPromo(kind, k){
   const [W, H] = PROMO[kind], [f, md, ko, en] = DIARY[k];
-  const day = `Day ${k + 1} · ${date(md)}`, cap = L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
+  const label = `${L("임보 일기", "Foster diary")} · Day ${k + 1}`, when = date(md);
+  const cap = L(ko, en) || L(`${date(md)}의 봉군이`, `Bonggoon on ${date(md)}`);
   // 이미지는 대부분 인스타에서 폰으로 봐서 화면 속 QR은 찍을 수 없어요 → 프로필 링크 안내 글자로
   const ask = L("낯가리는 봉군이와 친해져 볼래요?", "Want to make friends with shy Bonggoon?"), via = L("프로필 링크에서 앱을 열어 보세요", "Open the app via the link in bio");
-  const diary = L("봉군이 임보 일기", "Bonggoon's foster diary");
-  // 프로필 사실은 화면의 프로필 카드에서 그대로 읽어요 (언어 전환도 이미 반영돼 있어요)
-  const P = $("profile");
-  const hello = [...P.querySelector("h2").childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(" ");
-  const stats = [...P.querySelectorAll(".stat")].map((s) => [s.querySelector("span").textContent, s.querySelector("strong").textContent]);
-  const traits = [...P.querySelectorAll(".traits li")].map((li) => li.textContent);
-  const badge = $("adoptBadge").textContent;
-  const all = [day, cap, ask, via, diary, hello, badge, ...stats.flat(), ...traits].join("");
-  try { await Promise.all([document.fonts.load(`48px 'Do Hyeon'`, all), document.fonts.load(`700 48px 'Gothic A1'`, all)]); await document.fonts.ready; } catch (e) {}
+  const handle = "@im.bonggoon";
+  // 프로필 사실은 화면의 프로필 카드에서 그대로 읽어요 (나이·몸무게·성별 순서 → 나이·성별·몸무게 + 중성화 완료)
+  const stat = [...$("profile").querySelectorAll(".stat strong")].map((s) => s.textContent);
+  const facts = [stat[0], stat[2], stat[1], L("중성화 완료", "Neutered")];
+  // 입양 상태: 라벨은 기다리는 동안 '입양 가족 모집', 상담 중·가족을 만났으면 첫 화면 배지 글자 그대로
+  const pLabel = ADOPT === "waiting" ? L("입양 가족 모집", "Looking for a family") : $("adoptBadge").textContent;
+  const title = ADOPTED ? [L("봉군이가", "Bonggoon has"), L("가족을 만났어요", "found a family")]
+                        : [L("봉군이의", "Bonggoon is looking"), L("평생 가족을 찾아요", "for a forever family")];
+  const all = [label, when, cap, ask, via, handle, pLabel, ...title, ...facts].join("");
+  try { await Promise.all([document.fonts.load(`700 48px 'Gothic A1'`, all), document.fonts.load(`48px 'Gothic A1'`, all)]); await document.fonts.ready; } catch (e) {}
   const img = new Image(); img.src = `img/diary/${f}.jpg`; await img.decode();
 
   const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
-  pxGrass(x, W, H); x.textBaseline = "alphabetic"; x.textAlign = "left";
-  const text = (t, X, Y, font, color = INK) => { x.font = font; x.fillStyle = color; x.fillText(t, X, Y); };
-  // 너무 넓으면 글자 크기를 줄여서 한 줄에 (프로필 사실은 자르지 않아요)
-  const fit = (t, X, Y, weight, px, fam, maxW, color) => { x.font = `${weight} ${px}px ${fam}`; const w = x.measureText(t).width;
-    text(t, X, Y, `${weight} ${w > maxW ? Math.floor(px * maxW / w) : px}px ${fam}`, color); };
-  const photo = (X, Y, w, h) => { // 가운데를 꽉 채워 자르기 + 잉크 테두리
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.textBaseline = "alphabetic"; x.textAlign = "left";
+  // 왼쪽 X에서, 넘치면(maxW) 글자 크기를 줄여서 한 줄에. right=true면 X가 오른쪽 끝
+  const text = (t, X, Y, weight, px, maxW, color, right) => { x.font = `${weight} ${px}px ${GA}`; const w = x.measureText(t).width;
+    if (w > maxW) x.font = `${weight} ${Math.floor(px * maxW / w)}px ${GA}`;
+    x.fillStyle = color; x.fillText(t, right ? X - x.measureText(t).width : X, Y); return x.measureText(t).width; };
+  const photo = (X, Y, w, h, r = 36) => { // 모서리 둥글게, 가운데를 꽉 채워 자르기
+    x.save(); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r);
+    x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.clip();
     const s = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / s, sh = h / s;
-    x.fillStyle = INK; x.fillRect(X - 6, Y - 6, w + 12, h + 12);
-    x.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, X, Y, w, h); };
-  const caption = (Y, px, lh, maxW) => { x.font = `700 ${px}px ${GA}`; x.fillStyle = INK;
-    const lines = wrapText(x, cap, maxW, 2); lines.forEach((t, i) => x.fillText(t, 96, Y + i * lh)); return Y + (lines.length - 1) * lh; };
-  const foot = () => { // 아래: 글자만 두 줄 (이미지라 누를 수 없으니 버튼·밑줄·화살표처럼 보이는 모양은 피해요)
-    x.fillStyle = "#C9A063"; for (let X = 96; X < 984; X += 24) x.fillRect(X, 1078, 14, 4); // 구분 점선 (사이트 .divider 모양)
-    const mid = (t, Y, weight, px, fam, color) => { x.font = `${weight} ${px}px ${fam}`;
-      const w = x.measureText(t).width, p = w > 888 ? Math.floor(px * 888 / w) : px; x.font = `${weight} ${p}px ${fam}`;
-      text(t, 540 - x.measureText(t).width / 2, Y, x.font, color); };
-    mid(ask, 1170, "", 64, DH, INK); // 넘치면 888px 폭에 맞춰 줄여요
-    mid(via, 1228, "700", 34, GA, MUTED); };
+    x.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, X, Y, w, h); x.restore(); };
+  const dotLabel = (t, Y, px = 32) => { x.fillStyle = ORANGE; x.beginPath(); x.arc(92, Y - px * 0.36, 8, 0, Math.PI * 2); x.fill();
+    text(t, 112, Y, "700", px, 600, ORANGE); };
+  const rule = (Y) => { x.fillStyle = LINE; x.fillRect(80, Y, 920, 2); };
+  const caption = (Y, px, lh) => { x.font = `700 ${px}px ${GA}`; x.fillStyle = BLACK;
+    wrapText(x, cap, 920, 2).forEach((t, i) => x.fillText(t, 80, Y + i * lh)); };
 
   if (kind === "card") {
-    pxSign(x, 48, 48, 984, 1254, CREAM);
-    // 글자 위계: 하단 큰 줄(64px) > 캡션(44px 굵게) > Day·날짜(38px, 흐린 색). 글자가 줄어든 만큼 사진을 키워요
-    photo(96, 96, 888, 768);
-    text(day, 96, 922, `38px ${DH}`, MUTED);
-    caption(986, 44, 60, 888); // 두 줄이어도 아래 점선(1078)과 겹치지 않아요
-    foot();
+    // 글자 위계: 하단 굵은 줄(54px) > 캡션(38px) > 라벨·날짜(32·30px)
+    photo(80, 80, 920, 820);
+    dotLabel(label, 960); text(when, 1000, 960, "", 30, 300, GRAY, true);
+    caption(1022, 38, 54); // 두 줄이어도 아래 선(1110) 위에서 끝나요
+    rule(1110);
+    text(ask, 80, 1186, "700", 54, 920, BLACK);
+    const hw = text(handle, 1000, 1240, "", 30, 300, GRAY, true);
+    text(via, 80, 1240, "", 30, 920 - hw - 32, GRAY);
   } else if (kind === "story") {
-    // 위는 인스타 진행 막대 자리라 비우고, 아래 약 400px은 링크 스티커 붙일 빈 자리 (면허증 스토리와 같은 방식)
-    const pre = document.createElement("canvas").getContext("2d"); pre.font = `700 56px ${GA}`;
-    const n = wrapText(pre, cap, 888, 2).length, bottom = 1364 + (n - 1) * 76 + 48;
-    pxSign(x, 60, 180, 960, bottom - 180, CREAM);
-    photo(96, 216, 888, 1000);
-    fit(`${diary} · ${day}`, 96, 1284, "", 44, DH, 888, MUTED);
-    caption(1364, 56, 76, 888);
+    // 위는 인스타 진행 막대 자리라 비우고, 아래 약 380px은 링크 스티커 붙일 빈 자리 (면허증 스토리와 같은 방식)
+    photo(80, 160, 920, 1150);
+    dotLabel(label, 1390, 34); text(when, 1000, 1390, "", 32, 300, GRAY, true);
+    caption(1466, 48, 66);
   } else {
-    pxSign(x, 48, 48, 984, 1254, CREAM);
-    photo(96, 96, 888, 552);
-    // 입양 상태 배지 (첫 화면 배지 글자 그대로)
-    x.font = `40px ${DH}`; const bw = x.measureText(badge).width + 48;
-    x.fillStyle = INK; x.fillRect(116, 116, bw + 8, 80); x.fillStyle = "#2F6B1C"; x.fillRect(120, 120, bw, 72);
-    text(badge, 144, 170, `40px ${DH}`, "#fff");
-    fit(hello, 96, 728, "", 60, DH, 888);
-    stats.forEach(([lbl, val], i) => { const X = 96 + i * 304;
-      x.fillStyle = INK; x.fillRect(X, 752, 280, 104); x.fillStyle = CREAM; x.fillRect(X + 4, 756, 272, 96);
-      fit(lbl, X + 20, 792, "700", 24, GA, 240, MUTED); fit(val, X + 20, 838, "", 40, DH, 240); });
-    traits.forEach((t, i) => { const Y = 910 + i * 42;
-      x.fillStyle = INK; x.fillRect(96, Y - 22, 18, 18); x.fillStyle = "#62B43A"; x.fillRect(99, Y - 19, 12, 12);
-      fit(t, 128, Y, "700", 30, GA, 856); });
-    foot();
+    photo(80, 80, 920, 780);
+    dotLabel(pLabel, 948);
+    title.forEach((t, i) => text(t, 80, 1045 + i * 95, "700", 72, 920, BLACK));
+    rule(1172);
+    // 정보 줄: '8살 | 남아 | 9.3kg | 중성화 완료' (세로 선으로 나눔) + 오른쪽 회색 @im.bonggoon
+    const hw = text(handle, 1000, 1240, "", 30, 300, GRAY, true);
+    x.font = `34px ${GA}`; const gap = 56, tw = facts.reduce((a, t) => a + x.measureText(t).width, 0) + gap * (facts.length - 1);
+    const px = Math.min(34, Math.floor(34 * (920 - hw - 32) / tw));
+    let X = 80;
+    facts.forEach((t, i) => { if (i) { x.fillStyle = "#D9D9D9"; x.fillRect(X + gap / 2 - 1, 1212, 2, 30); X += gap; }
+      X += text(t, X, 1240, "", px, 920, BLACK); });
   }
   return c;
 }
