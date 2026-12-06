@@ -1,5 +1,13 @@
 // 토스 미니앱 번들(dist/)에만 들어가요. GitHub Pages 사이트에는 이 파일이 없어서 아무 영향이 없어요.
-import { openURL, getTossShareLink, share, graniteEvent } from "@apps-in-toss/web-framework";
+import { openURL, getTossShareLink, share, graniteEvent, Analytics } from "@apps-in-toss/web-framework";
+
+// 앱인토스 콘솔 '핵심 지표 > 전환 지표'에서 고를 이벤트 (GoatCounter와 별개). 토스 밖(브리지 없음)에선 보내지 않아요.
+// 이름: bond_ending_view(대표) · share_send · adopt_form_open. 이름을 바꾸면 콘솔 전환 지표도 다시 골라야 해요.
+// 문서: developers-apps-in-toss.toss.im/guide/analytics/logging , /documentation/sdk/domains-api/analytics/analytics.log
+function tossLog(name) {
+  if (!window.ReactNativeWebView) return;
+  try { Analytics.log({ log_name: name, log_type: "event", params: {} }).catch(() => {}); } catch (e) {}
+}
 
 // GoatCounter 유입 꼬리표: 미니앱 방문은 "toss"로 집계돼요 (?ref=kakao·qr·story 와 같은 자리)
 window.goatcounter = { referrer: "toss" };
@@ -64,7 +72,8 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest?.('a[target="_blank"]');
   if (!a || !window.ReactNativeWebView) return; // 토스 밖(로컬 브라우저)에선 평소처럼 새 창
   e.preventDefault();
-  openURL(a.href).catch(() => {});
+  const form = a.href.includes("docs.google.com/forms");
+  openURL(a.href).then(() => { if (form) tossLog("adopt_form_open"); }).catch(() => {});
 }, true);
 
 // 마지막 답 → 결과 사이에 봉군이 산책 로딩을 잠깐 보여줘요 (미니앱에서만. finish·loaderOpen·loaderClose는 index.html 전역 함수)
@@ -97,6 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
       await share({ message: (en
         ? `I'm a '${type}' with Bonggoon! What's your type? Try the walk match test in Shy Bonggoon`
         : `나는 봉군이와 '${type}'! 너는 무슨 유형일까? '봉군이랑 친해지기'에서 산책 궁합 보기`) + "\n" + link });
+      tossLog("share_send"); // 공유 시트가 오류 없이 끝났을 때만 (SDK가 '보냄/닫음'을 따로 알려주지 않아요)
     } catch (e) {} // 공유 창을 닫거나 실패해도 조용히
   };
   document.querySelector("#result .license")?.after(b);
@@ -112,8 +122,18 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const link = await getTossShareLink("intoss://bonggoon-quest");
       await share({ message: window.bondShareMsg() + "\n" + link }); // 문구는 index.html과 같이 (입양 상태 반영)
+      tossLog("share_send");
     } catch (e) {}
   };
+});
+
+// 친해지기 엔딩(#bEnd)이 화면에 나타날 때마다 한 번 (index.html이 5단계에서 hidden을 풀어요)
+document.addEventListener("DOMContentLoaded", () => {
+  const end = document.getElementById("bEnd");
+  if (!end) return;
+  let shown = !end.hidden;
+  new MutationObserver(() => { if (!end.hidden && !shown) tossLog("bond_ending_view"); shown = !end.hidden; })
+    .observe(end, { attributes: true, attributeFilter: ["hidden"] });
 });
 
 // 앱인토스 심사: 토스 내비게이션 바 뒤로가기와 미니앱 자체 '← 처음 화면으로'가 겹치면 반려돼요 → 자체 버튼은 숨기고 토스 뒤로가기로 대신해요.
