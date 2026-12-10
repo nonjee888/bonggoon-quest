@@ -18,7 +18,7 @@ async function go(page, nw, diary = { n: 1, last: "2000-01-01" }, url = "./", ke
 }
 const stored = (page, k) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || "null"), k);
 const gc = (page) => page.addInitScript(() => { window.__trackTest = true; window.__ev = [];
-  window.goatcounter = { count: (o) => window.__ev.push(o.path) }; });
+  window.goatcounter = { count: (o) => { if (!o.path.startsWith("event/0-")) window.__ev.push(o.path); } /* 채널 이벤트(0-)는 quest.spec에서 따로 */ }; });
 
 test("첫 방문: 배지 없음, 지금 일기 수를 기억, 따라가기 버튼 없음", async ({ page }) => {
   await gc(page);

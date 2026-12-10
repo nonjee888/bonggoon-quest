@@ -14,7 +14,7 @@ async function fakeInsta(context) {
 
 test("Day 1: 큰 사진이 그 게시물을 새 탭으로 + 통계, '인스타에서 보기' 글자 링크는 없음", async ({ page, context }) => {
   const opened = await fakeInsta(context);
-  await page.addInitScript(() => { window.__trackTest = true; window.__ev = []; window.goatcounter = { count: (o) => window.__ev.push(o.path) }; });
+  await page.addInitScript(() => { window.__trackTest = true; window.__ev = []; window.goatcounter = { count: (o) => { if (!o.path.startsWith("event/0-")) window.__ev.push(o.path); } /* 채널 이벤트(0-)는 quest.spec에서 따로 */ }; });
   await page.goto("./");
   await expect(page.locator("#dInsta")).toHaveCount(0);
   await expect(page.locator("#diary")).not.toContainText("인스타에서 보기");

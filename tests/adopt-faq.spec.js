@@ -87,7 +87,7 @@ test("영어 배지 3가지", async ({ page }) => {
 const QS = ["입양은 어떻게 하나요?", "입양 비용이 있나요?", "어디서 만날 수 있나요?", "다른 강아지와 지낼 수 있나요?", "임시보호는 언제까지예요?"];
 
 test("자주 묻는 질문: 프로필 아래 5개, 펼치면 답, 질문별 이벤트는 페이지당 한 번", async ({ page }) => {
-  await page.addInitScript(() => { window.__trackTest = true; window.__ev = []; window.goatcounter = { count: (o) => window.__ev.push(o.path) }; });
+  await page.addInitScript(() => { window.__trackTest = true; window.__ev = []; window.goatcounter = { count: (o) => { if (!o.path.startsWith("event/0-")) window.__ev.push(o.path); } /* 채널 이벤트(0-)는 quest.spec에서 따로 */ }; });
   await page.goto("./");
   const faq = page.locator("#faq");
   expect(await page.evaluate(() => document.querySelector("#profile").nextElementSibling.id)).toBe("faq");

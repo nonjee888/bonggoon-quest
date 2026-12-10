@@ -67,9 +67,15 @@ p{margin:0}
 .small{font-size:14px;color:var(--muted)}
 
 /* hero */
-.frame{border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(0,0,0,.28);background:var(--sky);line-height:0}
+.frame{border:4px solid var(--ink);box-shadow:6px 6px 0 rgba(0,0,0,.28);background:var(--sky);line-height:0;
+  appearance:none;display:block;position:relative;width:100%;box-sizing:border-box;padding:0;margin:0;font:inherit;color:var(--ink);cursor:pointer}
 .frame img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;object-position:center top;border:5px solid var(--sign)}
-@media (max-width:699px){.frame img{aspect-ratio:4/3;object-position:center 15%}}
+.frame:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.frame:disabled{cursor:default}
+/* 휴대폰: 사진은 귤 위(9%)부터 아래 끝까지 보여 주고, 제목 안내판을 입 아래(78%) 가슴·이름표 쪽에 겹쳐 친해지기 버튼이 첫 화면 안에 들어오게.
+   사진 높이 = (화면 폭 - 64px) / 1.1 (여백 56 + 액자 테두리 8, 사진 테두리 5px는 바깥이라 빼지 않아요), 화면 폭은 .wrap 최대 480 + 여백 56 = 536px까지 → 겹침 = 테두리 9px + 사진 높이의 22% */
+@media (max-width:699px){.frame img{aspect-ratio:11/10;object-position:center bottom}
+  .hero>.sign{position:relative;margin:calc(-24px - 9px - (min(100vw, 536px) - 64px) * .2) 10px 0}}
 /* 두 번째 줄("산책 궁합은 몇 %?" ≈ 6.7em)이 카드 안에 한 줄로 들어가게: 모바일 카드 글 폭 = 100vw - 100px(여백 56 + 카드 44) */
 .hero h1{font-size:clamp(28px,calc((100vw - 100px) / 7),52px)}
 .hero h1 em{font-style:normal;color:var(--accent);text-shadow:3px 3px 0 var(--ink)}
@@ -82,7 +88,7 @@ p{margin:0}
 .blocks i.on{background:var(--gold)}
 .q{font-size:28px}
 /* 줄바꿈될 때 마지막 단어 하나만 다음 줄로 떨어지지 않게 (h1~h3는 위에서 이미 balance) */
-.opt span,.btn,.meetline,.again{text-wrap:balance}
+.opt span,.btn,.meetline,.again,.hero .sign p{text-wrap:balance}
 .opts{display:flex;flex-direction:column;gap:10px}
 .opt{appearance:none;font:inherit;font-weight:700;color:var(--ink);text-align:left;cursor:pointer;display:flex;gap:12px;align-items:center;
   padding:12px;background:var(--sign-hi);border:3px solid var(--ink);box-shadow:inset -4px -4px 0 var(--sign-lo)}
@@ -253,11 +259,12 @@ p{margin:0}
 
 <div class="wrap">
   <section class="hero" style="display:flex;flex-direction:column;gap:var(--gap)">
-    <div class="frame"><img src="img/apple.jpg" alt="머리 위에 초록 열매를 얹고 얌전히 앉아 있는 봉군이" data-en-alt="Bonggoon sitting politely with a green fruit on his head"></div>
+    <!-- 사진을 누르면 친해지기 시작 (첫 화면에서만. 다른 화면에선 disabled) -->
+    <button class="frame" id="heroGo" type="button" aria-label="봉군이 사진: 누르면 친해지기 시작" data-en-aria-label="Bonggoon's photo: tap to make friends"><img src="img/apple.jpg" alt="머리 위에 초록 열매를 얹고 얌전히 앉아 있는 봉군이" data-en-alt="Bonggoon sitting politely with a green fruit on his head"></button>
     <div class="sign">
       <span class="tag" id="adoptBadge" style="font-family:var(--display);font-size:16px;letter-spacing:0"></span> <!-- 글자는 ADOPT_STATUS로 정해요 -->
       <h1 data-en="Shy &lt;em&gt;Bonggoon&lt;/em&gt;"><em>봉군이</em>랑 친해지기</h1>
-      <p data-en="Five times a day, get close to shy Bonggoon, slowly.">하루 5번, 낯가리는 봉군이에게 천천히 다가가 보세요.</p> <!-- 5 = BOND.DAY -->
+      <p data-en="Want to give Bonggoon a gentle pat?">봉군이를 살짝 쓰다듬어 볼래요?</p>
     </div>
   </section>
 
@@ -1296,6 +1303,26 @@ function bOpen(){
 function bNew(){ try { if (localStorage.getItem("bond")) $("bondGo").querySelector(".new")?.remove(); } catch (e) {} }
 bNew();
 $("bondGo").onclick = bOpen;
+// 사진을 눌러도 친해지기 시작. 첫 화면(#start)이 숨으면 사진 버튼도 꺼요 (질문·결과·친해지기 화면에선 그냥 사진)
+$("heroGo").onclick = () => { track("1-친해지기-사진"); bOpen(); };
+{ const h = $("heroGo"), act = h.getAttribute("aria-label"), alt = h.querySelector("img").alt;
+  const sync = () => { h.disabled = $("start").hidden; h.setAttribute("aria-label", h.disabled ? alt : act); }; // 꺼져 있을 땐 '누르면…' 대신 사진 설명만
+  new MutationObserver(sync).observe($("start"), { attributes: true, attributeFilter: ["hidden"] }); sync(); }
+// 유입 채널별 첫 화면 반응: 첫 화면으로 들어온 방문마다 '0-방문-<채널>', 첫 화면에서 처음 뭔가 누르면 '0-행동-<채널>' (페이지당 한 번씩)
+// 채널: 토스 미니앱은 toss-<토스 진입 위치>(토스가 붙여 주는 ?referrer=, 'all_tab.'은 떼요. 예: toss-top_integrated_card, toss-search),
+// 웹은 ?ref=(kakao·qr·story…), 없으면 인스타 앱·링크면 insta, 그 외 web. 주소에서 온 값이라 글자·길이를 걸러요
+const CH = (() => { const q = new URLSearchParams(location.search), clean = (s, n) => (s || "").toLowerCase().replace(/[^a-z0-9_.-]/g, "").slice(0, n);
+  if (window.__toss) { const t = clean(q.get("referrer"), 40).replace(/^all_tab\./, ""); return "toss" + (t && "-" + t); }
+  return clean(q.get("ref"), 12) || (/instagram/i.test(document.referrer + " " + UA) ? "insta" : "web"); })();
+// count.js가 아직 안 왔으면(load 전 클릭) load 때 보내요. 차단돼서 끝내 없으면 track이 조용히 넘어가요
+{ const once = (n) => { if (SENT.has(n)) return; SENT.add(n);
+    window.goatcounter?.count || document.readyState === "complete" ? track(n) : addEventListener("load", () => track(n)); };
+  // count.js가 아직 안 왔을 수 있어서 load 뒤에 보내요 (비동기 스크립트도 load 전에 실행돼요)
+  const visit = () => { if (!$("start").hidden) once("0-방문-" + CH); };
+  document.readyState === "complete" ? visit() : addEventListener("load", visit);
+  document.addEventListener("click", (e) => {
+    if (!$("start").hidden && e.target.closest?.("#heroGo, #start button, #start a")) { once("0-방문-" + CH); once("0-행동-" + CH); } // load 전에 눌러도 방문이 빠지지 않게
+  }, true); }
 $("bBack").onclick = () => { bClear(); bShown = 0; $("bond").hidden = true; $("start").hidden = false; $("start").scrollIntoView({ behavior: "smooth", block: "start" }); };
 $("bActs").onclick = (e) => { const b = e.target.closest("button"); if (b) bAct(b.dataset.act); };
 $("bChoice").onclick = (e) => { const b = e.target.closest("button"); if (b) bPick(b.dataset.pick); };
