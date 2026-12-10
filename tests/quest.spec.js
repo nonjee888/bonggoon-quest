@@ -430,16 +430,17 @@ test("큰 블록 사이 세로 간격은 첫 화면·결과 화면 모두 24px�
     return r.slice(1).map((x, i) => Math.round(x.top - r[i].bottom));
   }, sels);
   await page.goto("./");
-  expect(await gaps([".hero > .frame", ".hero > .sign", "#bondGo", "#go", "#diary", "#start > .divider", "#profile", "#faq", "footer.ground"])).toEqual(Array(8).fill(24));
+  // 휴대폰: 제목 안내판은 사진 아래쪽에 겹쳐요 (아래 겹침 테스트). 나머지는 24px
+  expect(await gaps([".hero > .sign", "#bondGo", "#go", "#diary", "#start > .divider", "#profile", "#faq", "footer.ground"])).toEqual(Array(7).fill(24));
   await playQuiz(page, 0);
   expect(await gaps(["#result > *", "#profile", "#faq", "footer.ground"])).toEqual(Array(8).fill(24)); // 다시 하기·처음 화면으로 포함
 });
 
-test("첫 화면: 제목 '봉군이랑 친해지기', 하루 횟수 설명은 실제 횟수(BOND.DAY)와 같고, 친해지기가 첫 번째 주 버튼", async ({ page }) => {
+test("첫 화면: 제목 '봉군이랑 친해지기', 권유 문구·사진 안내, 친해지기가 첫 번째 주 버튼", async ({ page }) => {
   await page.goto("./");
   await expect(page.locator(".hero h1")).toHaveText("봉군이랑 친해지기");
-  const day = await page.evaluate(() => BOND.DAY);
-  await expect(page.locator(".hero .sign p")).toHaveText(`하루 ${day}번, 낯가리는 봉군이에게 천천히 다가가 보세요.`);
+  await expect(page.locator(".hero .sign p")).toHaveText("낯가리는 봉군이, 오늘 한 번 다가가 볼래요?");
+  await expect(page.locator("#heroGo .hint")).toHaveText("🤚 봉군이를 살짝 쓰다듬어 볼래요?");
   const btns = page.locator("#start > .btn");
   await expect(btns.nth(0)).toHaveAttribute("id", "bondGo");
   await expect(btns.nth(1)).toHaveAttribute("id", "go");
@@ -448,7 +449,8 @@ test("첫 화면: 제목 '봉군이랑 친해지기', 하루 횟수 설명은 �
   await expect(page.locator("body")).not.toContainText("게임");
   await page.goto("./?lang=en");
   await expect(page.locator(".hero h1")).toHaveText("Shy Bonggoon");
-  await expect(page.locator(".hero .sign p")).toHaveText("Five times a day, get close to shy Bonggoon, slowly.");
+  await expect(page.locator(".hero .sign p")).toHaveText("Bonggoon is shy. Will you try getting a little closer today?");
+  await expect(page.locator("#heroGo .hint")).toHaveText("🤚 Want to give Bonggoon a gentle pat?");
 });
 
 test("토스 빌드(dist) 첫 화면도 같은 제목·버튼 순서", async ({ page }) => {
@@ -642,4 +644,57 @@ test("토스 빌드(dist): 결과 만드는 로딩 중 뒤로가기는 무시, �
   await expect(page.locator("#result")).toBeVisible({ timeout: 6000 });
   await expect(page.locator("#rType")).not.toBeEmpty();
   await one();
+});
+
+// 첫 화면 개선: 작은 휴대폰(토스 내비게이션 바를 뺀 높이)에서도 친해지기 버튼이 스크롤 없이 보여요
+for (const [w, h] of [[360, 560], [375, 600]]) test(`${w}x${h}: 첫 화면에 친해지기 버튼이 다 보인다 (웹·토스 dist)`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  for (const url of ["./", ...(process.env.BASE_URL ? [] : ["./dist/"])]) {
+    await page.goto(url);
+    const b = await page.locator("#bondGo").boundingBox();
+    expect(b.y + b.height, url).toBeLessThanOrEqual(h);
+  }
+});
+
+// 유입 채널별 첫 화면 반응: 0-방문-<채널>(첫 화면 방문) · 0-행동-<채널>(첫 화면에서 처음 누름), 페이지당 한 번씩
+// toss.js가 window.goatcounter를 덮어써도 count가 남게 setter로 붙여요
+const gcSpy = (page) => page.addInitScript(() => {
+  window.__trackTest = true; window.__ev = []; const count = (o) => window.__ev.push(o.path); let gc = { count };
+  Object.defineProperty(window, "goatcounter", { configurable: true, get: () => gc, set: (v) => { gc = { ...v, count }; } });
+});
+const evs = (page) => page.evaluate(() => window.__ev.filter((p) => p.startsWith("event/0-")));
+for (const [url, ch] of [["./?ref=kakao", "kakao"], ["./", "web"], ["./?ref=<b>x</b>", "bxb"]]) test(`채널 이벤트: ${url} → ${ch}`, async ({ page }) => {
+  await gcSpy(page);
+  await page.goto(url);
+  await expect.poll(() => evs(page)).toEqual([`event/0-방문-${ch}`]);
+  await page.locator("#go").click();
+  await page.locator("#opts .opt").first().click(); // 질문 화면 누름은 첫 화면 행동이 아니에요
+  expect(await evs(page)).toEqual([`event/0-방문-${ch}`, `event/0-행동-${ch}`]);
+});
+test("채널 이벤트: 토스 dist는 toss-<토스 진입 위치>, 공유 결과로 들어오면 방문 이벤트 없음", async ({ page }) => {
+  test.skip(!!process.env.BASE_URL, "배포된 사이트에는 dist/가 없어요");
+  await gcSpy(page);
+  await page.goto("./dist/?host=appsInTossHost&referrer=all_tab.top_integrated_card");
+  await expect.poll(() => evs(page)).toEqual(["event/0-방문-toss-top_integrated_card"]);
+  await page.locator("#heroGo").click();
+  expect(await evs(page)).toEqual(["event/0-방문-toss-top_integrated_card", "event/0-행동-toss-top_integrated_card"]);
+  await page.goto("./dist/");
+  await expect.poll(() => evs(page)).toEqual(["event/0-방문-toss"]);
+  await page.goto("./dist/?result=w-91");
+  await expect(page.locator("#result")).toBeVisible();
+  await page.waitForLoadState("load");
+  expect(await evs(page)).toEqual([]);
+});
+
+// 겹침: 안내판 윗변은 사진의 입 아래(원본 78%) ~ 이름표 위쪽 사이, 화면 폭이 .wrap 최대(480)를 넘어도 그대로. 말풍선은 귤(원본 x 42%~)을 가리지 않아요
+for (const w of [360, 412, 600, 699]) for (const lang of ["ko", "en"]) test(`${w}px ${lang}: 제목 안내판이 얼굴을, 말풍선이 귤을 가리지 않는다`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: 800 });
+  await page.goto("./?lang=" + lang);
+  // 원본은 정사각형, 휴대폰 사진은 11:10으로 아래쪽에 맞춰 잘라요 → 원본 기준 위치 = 잘린 윗부분(1 - 1/1.1) + 화면 위치 / 사진 폭
+  const r = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(), img = b(".frame img"), sign = b(".hero > .sign"), hint = b("#heroGo .hint");
+    const x0 = img.left + 5, y0 = img.top + 5, w = img.width - 10; // 사진 테두리 5px
+    return { top: 1 - 1 / 1.1 + (sign.top - y0) / w, hintRight: (hint.right - x0) / w }; });
+  expect(r.top).toBeGreaterThan(0.78);
+  expect(r.top).toBeLessThan(0.86);
+  expect(r.hintRight).toBeLessThan(0.42);
 });
