@@ -695,3 +695,12 @@ for (const w of [360, 412, 600, 699]) for (const lang of ["ko", "en"]) test(`${w
   expect(r.top).toBeGreaterThan(0.78);
   expect(r.top).toBeLessThan(0.86);
 });
+
+// 실기기에서 사진이 액자 오른쪽 밖으로 10px 삐져나왔어요 (사진 테두리가 폭 바깥에 붙어서) → 사진은 액자 안쪽에 딱 맞아야 해요
+for (const w of [360, 412, 1280]) test(`${w}px: 첫 화면 사진이 액자 밖으로 나가지 않는다`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: 800 });
+  await page.goto("./");
+  const [f, i] = await page.evaluate(() => [".frame", ".frame img"].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()));
+  expect(i.left).toBeCloseTo(f.left + 4, 0);
+  expect(i.right).toBeCloseTo(f.right - 4, 0);
+});
