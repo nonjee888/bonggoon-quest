@@ -436,11 +436,10 @@ test("큰 블록 사이 세로 간격은 첫 화면·결과 화면 모두 24px�
   expect(await gaps(["#result > *", "#profile", "#faq", "footer.ground"])).toEqual(Array(8).fill(24)); // 다시 하기·처음 화면으로 포함
 });
 
-test("첫 화면: 제목 '봉군이랑 친해지기', 권유 문구·사진 안내, 친해지기가 첫 번째 주 버튼", async ({ page }) => {
+test("첫 화면: 제목 '봉군이랑 친해지기', 권유 문구, 친해지기가 첫 번째 주 버튼", async ({ page }) => {
   await page.goto("./");
   await expect(page.locator(".hero h1")).toHaveText("봉군이랑 친해지기");
-  await expect(page.locator(".hero .sign p")).toHaveText("낯가리는 봉군이, 오늘 한 번 다가가 볼래요?");
-  await expect(page.locator("#heroGo .hint")).toHaveText("🤚 봉군이를 살짝 쓰다듬어 볼래요?");
+  await expect(page.locator(".hero .sign p")).toHaveText("봉군이를 살짝 쓰다듬어 볼래요?");
   const btns = page.locator("#start > .btn");
   await expect(btns.nth(0)).toHaveAttribute("id", "bondGo");
   await expect(btns.nth(1)).toHaveAttribute("id", "go");
@@ -449,8 +448,7 @@ test("첫 화면: 제목 '봉군이랑 친해지기', 권유 문구·사진 안�
   await expect(page.locator("body")).not.toContainText("게임");
   await page.goto("./?lang=en");
   await expect(page.locator(".hero h1")).toHaveText("Shy Bonggoon");
-  await expect(page.locator(".hero .sign p")).toHaveText("Bonggoon is shy. Will you try getting a little closer today?");
-  await expect(page.locator("#heroGo .hint")).toHaveText("🤚 Want to give Bonggoon a gentle pat?");
+  await expect(page.locator(".hero .sign p")).toHaveText("Want to give Bonggoon a gentle pat?");
 });
 
 test("토스 빌드(dist) 첫 화면도 같은 제목·버튼 순서", async ({ page }) => {
@@ -686,15 +684,14 @@ test("채널 이벤트: 토스 dist는 toss-<토스 진입 위치>, 공유 결�
   expect(await evs(page)).toEqual([]);
 });
 
-// 겹침: 안내판 윗변은 사진의 입 아래(원본 78%) ~ 이름표 위쪽 사이, 화면 폭이 .wrap 최대(480)를 넘어도 그대로. 말풍선은 귤(원본 x 42%~)을 가리지 않아요
-for (const w of [360, 412, 600, 699]) for (const lang of ["ko", "en"]) test(`${w}px ${lang}: 제목 안내판이 얼굴을, 말풍선이 귤을 가리지 않는다`, async ({ page }) => {
+// 겹침: 안내판 윗변은 사진의 입 아래(원본 78%) ~ 이름표 위쪽 사이, 화면 폭이 .wrap 최대(480)를 넘어도 그대로
+for (const w of [360, 412, 600, 699]) for (const lang of ["ko", "en"]) test(`${w}px ${lang}: 제목 안내판이 얼굴을 가리지 않는다`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: 800 });
   await page.goto("./?lang=" + lang);
   // 원본은 정사각형, 휴대폰 사진은 11:10으로 아래쪽에 맞춰 잘라요 → 원본 기준 위치 = 잘린 윗부분(1 - 1/1.1) + 화면 위치 / 사진 폭
-  const r = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(), img = b(".frame img"), sign = b(".hero > .sign"), hint = b("#heroGo .hint");
-    const x0 = img.left + 5, y0 = img.top + 5, w = img.width - 10; // 사진 테두리 5px
-    return { top: 1 - 1 / 1.1 + (sign.top - y0) / w, hintRight: (hint.right - x0) / w }; });
+  const r = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(), img = b(".frame img"), sign = b(".hero > .sign");
+    const y0 = img.top + 5, w = img.width - 10; // 사진 테두리 5px
+    return { top: 1 - 1 / 1.1 + (sign.top - y0) / w}; });
   expect(r.top).toBeGreaterThan(0.78);
   expect(r.top).toBeLessThan(0.86);
-  expect(r.hintRight).toBeLessThan(0.42);
 });

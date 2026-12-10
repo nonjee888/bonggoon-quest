@@ -230,11 +230,9 @@ test("5단계: 반응 도중 하네스가 다시 시작해도 반응이 남지 �
 test("첫 화면 사진을 눌러도 친해지기 시작, 다른 화면에선 사진 버튼이 꺼져요", async ({ page }) => {
   await page.addInitScript(() => { window.__trackTest = true; window.__ev = []; window.goatcounter = { count: (o) => window.__ev.push(o.path) }; });
   await page.goto("./");
-  await expect(page.locator("#heroGo .hint")).toBeVisible();
   await page.locator("#heroGo").click();
   await expect(page.locator("#bond")).toBeVisible();
   await expect(page.locator("#heroGo")).toBeDisabled();
-  await expect(page.locator("#heroGo .hint")).toBeHidden();
   await expect(page.locator("#heroGo")).toHaveAttribute("aria-label", "머리 위에 초록 열매를 얹고 얌전히 앉아 있는 봉군이"); // 꺼지면 사진 설명만
   expect(await page.evaluate(() => window.__ev)).toEqual(expect.arrayContaining(["event/1-친해지기-사진", "event/친해지기-시작"]));
   await page.getByRole("button", { name: "← 처음 화면으로" }).click();
