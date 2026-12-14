@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>임보 홍보 키트</title>
+<meta name="description" content="사진과 몇 줄만 넣으면 입양 프로필 카드·카드뉴스·스토리 이미지와 게시글이 한 번에. 사진은 내 휴대폰 밖으로 나가지 않아요.">
+<meta property="og:title" content="임보 홍보 키트">
+<meta property="og:description" content="사진과 몇 줄만 넣으면 입양 홍보 이미지와 게시글이 한 번에. 사진은 내 휴대폰 밖으로 나가지 않아요.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<link rel="icon" type="image/png" sizes="32x32" href="../img/favicon-32.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700&display=swap">
+<style>
+:root{--ink:#222;--gray:#8A8A8A;--line:#E6E6E6;--accent:#E8743B;--bg:#FAF8F5;--gap:24px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gothic A1",system-ui,-apple-system,sans-serif}
+[hidden]{display:none!important}
+main{max-width:560px;margin:0 auto;padding:var(--gap) 16px 48px;display:flex;flex-direction:column;gap:var(--gap)}
+h1{font-size:28px;margin:0;line-height:1.3}
+h2{font-size:20px;margin:0}
+.lead{margin:8px 0 0;color:#555}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+label small,.hint{font-weight:400;color:var(--gray);font-size:13px}
+input,select,textarea{font:inherit;font-weight:400;padding:10px 12px;border:1px solid #CFCFCF;border-radius:10px;background:#fff;width:100%}
+textarea{resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px;background:var(--ink);color:#fff;cursor:pointer;width:100%}
+.btn.alt{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.thumbs:empty{display:none}
+.thumbs button{padding:0;border:3px solid transparent;border-radius:10px;overflow:hidden;aspect-ratio:1;background:#eee;cursor:pointer}
+.thumbs button[aria-pressed="true"]{border-color:var(--accent)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;font:inherit;padding:10px 4px;border:1px solid #CFCFCF;border-radius:10px;background:#fff;cursor:pointer}
+.tabs button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
+#prev canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px}
+.out{display:flex;flex-direction:column;gap:8px}
+.out textarea{min-height:180px;font-size:14px;background:#FCFCFC}
+.toast{min-height:1.4em;margin:0;color:var(--accent);font-weight:700;font-size:14px}
+.safe{margin:0;padding:12px 14px;border-radius:12px;background:#FFF3EB;font-size:14px}
+footer{text-align:center;color:var(--gray);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>임보 홍보 키트</h1>
+    <p class="lead">사진과 몇 줄만 넣으면 홍보 이미지 3가지와 게시글 3가지를 한 번에 만들어요.</p>
+  </header>
+  <p class="safe">🔒 사진과 글은 이 휴대폰 안에서만 처리해요. 어디에도 올라가지 않아요.</p>
+
+  <section class="card" aria-labelledby="h1s">
+    <h2 id="h1s">① 아이 정보</h2>
+    <label>사진 <small>최대 10장. 얼굴이 잘 보이는 밝은 사진이 좋아요.</small>
+      <input type="file" id="photos" accept="image/*" multiple>
+    </label>
+    <div class="thumbs" id="thumbs" role="group" aria-label="이미지에 쓸 사진 고르기"></div>
+    <p class="hint" id="photoMsg" role="status"></p>
+    <label>이름 <input id="name" maxlength="12" placeholder="예: 봉군이" autocomplete="off"></label>
+    <div class="row">
+      <label>나이 <input id="age" maxlength="10" placeholder="예: 8살"></label>
+      <label>성별 <select id="sex"><option value="">고르기</option><option>남아</option><option>여아</option></select></label>
+      <label>몸무게 <input id="weight" maxlength="10" placeholder="예: 9.3kg"></label>
+    </div>
+    <label>중성화 <select id="neutered"><option value="">모름 (글에 안 써요)</option><option value="완료">완료</option><option value="미완료">안 했어요</option></select></label>
+    <label>성격·특징 <small>한 줄에 하나씩, 4줄까지</small>
+      <textarea id="traits" rows="4" maxlength="200" placeholder="차를 잘 타요&#10;산책을 아주 좋아해요&#10;분리불안이 없어요"></textarea></label>
+    <label>참고할 점 <small>선택. 미리 알려 드리면 좋은 점</small>
+      <input id="caution" maxlength="60" placeholder="예: 다른 강아지를 무서워하지만 적응하면 괜찮아요"></label>
+    <label>한 줄 이야기 <small>선택. 카드뉴스·스토리 사진 아래 들어가요</small>
+      <input id="story" maxlength="50" placeholder="예: 오늘 처음으로 꼬리를 흔들었어요"></label>
+    <div class="row">
+      <label>만남 지역 <input id="region" maxlength="20" placeholder="예: 서울 관악구"></label>
+      <label>입양 상태 <select id="status"><option value="waiting">가족을 기다려요</option><option value="talking">입양 상담 중</option><option value="adopted">가족을 만났어요</option></select></label>
+    </div>
+    <div class="row">
+      <label>인스타 계정 <small>선택</small><input id="handle" maxlength="120" placeholder="@im.bonggoon" autocapitalize="off"></label>
+      <label>입양 신청 링크 <small>선택</small><input id="form" type="url" maxlength="300" placeholder="https://..." autocapitalize="off"></label>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h2s">
+    <h2 id="h2s">② 이미지</h2>
+    <div class="tabs" role="group" aria-label="이미지 틀">
+      <button type="button" data-kind="profile" aria-pressed="true">입양 프로필</button>
+      <button type="button" data-kind="card" aria-pressed="false">카드뉴스</button>
+      <button type="button" data-kind="story" aria-pressed="false">스토리</button>
+    </div>
+    <div id="prev" role="img" aria-label="이미지 미리보기"></div>
+    <p class="hint" id="noPhoto">사진과 이름을 넣으면 저장할 수 있어요.</p>
+    <button class="btn" id="save" type="button" disabled>이미지 저장</button>
+  </section>
+
+  <section class="card" aria-labelledby="h3s">
+    <h2 id="h3s">③ 게시글</h2>
+    <div class="out"><label for="tInsta">인스타그램 게시글</label><textarea id="tInsta" readonly></textarea>
+      <button class="btn alt" type="button" data-copy="tInsta">복사하기</button></div>
+    <div class="out"><label for="tPost">커뮤니티·카페 글 (제목 포함)</label><textarea id="tPost" readonly></textarea>
+      <button class="btn alt" type="button" data-copy="tPost">복사하기</button></div>
+    <div class="out"><label for="tSheet">입양 공고용 정리</label><textarea id="tSheet" readonly></textarea>
+      <button class="btn alt" type="button" data-copy="tSheet">복사하기</button></div>
+    <p class="toast" id="toast" role="status"></p>
+  </section>
+
+  <footer>입력한 글은 다음에 다시 열 때를 위해 이 기기에만 저장돼요. 사진은 저장하지 않아요.</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// iPadOS는 맥처럼 보여서 터치 여부로 같이 봐요
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+
+// ▼ 통계 (GoatCounter, 쿠키·개인정보 없음): 이벤트 이름만 보내고 입력한 글은 절대 보내지 않아요. 자동 테스트 브라우저에선 꺼져요
+const TRACK_ON = !navigator.webdriver || window.__trackTest;
+if (TRACK_ON && !window.goatcounter?.count) {
+  const sc = document.createElement("script");
+  sc.src = "https://gc.zgo.at/count.v4.js"; sc.async = true; sc.crossOrigin = "anonymous";
+  sc.integrity = "sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+";
+  sc.dataset.goatcounter = "https://bonggoon.goatcounter.com/count"; // ponytail: 봉군이 통계 사이트를 같이 써요. 키트가 커지면 따로 만들기
+  document.head.appendChild(sc);
+}
+function track(name){ try { if (TRACK_ON && window.goatcounter?.count) window.goatcounter.count({ path: "event/" + name, title: name, event: true }); } catch(e) {} }
+const SENT = new Set();
+function trackOnce(name){ if (SENT.has(name)) return; SENT.add(name);
+  try { if (localStorage.getItem("gc1:" + name)) return; localStorage.setItem("gc1:" + name, "1"); } catch(e) {} track(name); }
+
+// 받침에 맞는 조사: J("콩","이","가") → "콩이", J("봉군이","이","가") → "봉군이가".
+// 영어·숫자로 끝나면 읽는 소리로: Ben·Bell·Tom(n·l·m), 1·3·6·7·8·0은 받침 있음. ponytail: 대략 규칙, 틀리는 이름이 나오면 예외 추가
+const jong = (w) => { const ch = (w || "").trim().slice(-1), c = ch.charCodeAt(0) - 0xAC00;
+  return c >= 0 && c <= 11171 ? c % 28 !== 0 : /[013678lmn]/i.test(ch); };
+const J = (w, a, b) => w + (jong(w) ? a : b);
+
+// ▼ 입력값 (사진 빼고 이 기기에 저장)
+const FIELDS = ["name", "age", "sex", "weight", "neutered", "traits", "caution", "story", "region", "status", "handle", "form"];
+const KEY = "kit:v1";
+function data(){
+  const v = {}; for (const f of FIELDS) v[f] = $(f).value.trim();
+  v.traits = v.traits.split("\n").map((s) => s.trim()).filter(Boolean).slice(0, 4);
+  // 인스타 주소를 통째로 붙여 넣어도 계정 이름만 남겨요
+  v.handle = v.handle.replace(/^.*instagram\.com\//i, "").split(/[/?#]/)[0].replace(/[^A-Za-z0-9._]/g, "").slice(0, 30); if (v.handle) v.handle = "@" + v.handle;
+  if (!/^https?:\/\//i.test(v.form)) v.form = "";
+  v.facts = [v.age, v.sex, v.weight, v.neutered === "완료" && "중성화 완료"].filter(Boolean);
+  return v;
+}
+try { const s = JSON.parse(localStorage.getItem(KEY) || "{}");
+  for (const f of FIELDS) if (typeof s[f] === "string") $(f).value = s[f]; } catch(e) {}
+function store(){ try { const s = {}; for (const f of FIELDS) s[f] = $(f).value;
+  localStorage.setItem(KEY, JSON.stringify(s)); } catch(e) {} }
+
+// ▼ 글 3가지: 입력한 사실만 써요 (지어내지 않기)
+const label = (v) => ({ waiting: "입양 가족 모집", talking: "입양 상담 중", adopted: "가족을 만났어요" })[v.status] || "입양 가족 모집";
+const contact = (v) => v.form ? `입양 신청: ${v.form}` : v.handle ? `입양 문의: 인스타 DM ${v.handle}` : "입양 문의: 댓글이나 메시지로 연락 주세요";
+function texts(v){
+  if (!v.name) return { tInsta: "", tPost: "", tSheet: "" }; // 이름이 없으면 글을 만들지 않아요 (지어내지 않기)
+  const head = v.status === "adopted" ? `${J(v.name, "이", "가")} 평생 가족을 만났어요. 함께 응원해 주셔서 고마워요.`
+    : `${J(v.name, "이", "가")} 평생 가족을 기다려요.`;
+  const tag = v.name.replace(/[^\p{L}\p{N}_]/gu, "");
+  const insta = [head, v.story, "",
+    v.facts.length && "🐾 " + v.facts.join(" · "), ...v.traits.map((t) => "· " + t), v.caution && "· 참고: " + v.caution, "",
+    v.region && "📍 만남 지역: " + v.region, v.status !== "adopted" && "💌 " + contact(v), "",
+    ["#유기견입양", "#임시보호", "#임보", "#입양홍보", "#사지말고입양하세요", tag && "#" + tag].filter(Boolean).join(" ")];
+  const title = `[${label(v)}] ${[v.region, v.sex, v.age].filter(Boolean).join(" ")} ${J(v.name, "이", "가")} ${v.status === "adopted" ? "가족을 만났어요" : "가족을 찾아요"}`.replace(/\s+/g, " ");
+  const post = [title, "", `안녕하세요, ${J(v.name, "을", "를")} 임시보호하고 있어요.`, v.story, "",
+    "기본 정보", ...[["나이", v.age], ["성별", v.sex], ["몸무게", v.weight]].filter((r) => r[1]).map((r) => `- ${r[0]}: ${r[1]}`),
+    v.neutered && `- 중성화: ${v.neutered}`, v.region && `- 만남 지역: ${v.region}`, "",
+    v.traits.length && "성격", ...v.traits.map((t) => "- " + t), v.caution && "- 참고: " + v.caution, "",
+    v.status !== "adopted" && contact(v)];
+  const sheet = [`이름: ${v.name}`, v.age && `나이: ${v.age}`, v.sex && `성별: ${v.sex}`, v.weight && `몸무게: ${v.weight}`,
+    v.neutered && `중성화: ${v.neutered}`, v.region && `만남 지역: ${v.region}`,
+    v.traits.length && `성격: ${v.traits.join(", ")}`, v.caution && `참고할 점: ${v.caution}`,
+    `상태: ${label(v)}`, v.status !== "adopted" && v.form && `입양 신청: ${v.form}`, v.handle && `인스타: ${v.handle}`];
+  // 빈 줄이 연달아 생기지 않게 정리
+  const join = (a) => a.filter((s) => s !== false && s !== 0 && s != null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return { tInsta: join(insta), tPost: join(post), tSheet: join(sheet) };
+}
+
+// ▼ 이미지 3가지 (봉군이 홍보물과 같은 흰 바탕 깔끔형). ponytail: index.html buildPromo를 복사해 고친 것, 둘 다 안정되면 합치기
+const SIZE = { profile: [1080, 1350], card: [1080, 1350], story: [1080, 1920] };
+const BLACK = "#222222", GRAY = "#8A8A8A", ORANGE = "#E8743B", LINE = "#E6E6E6", GA = "'Gothic A1', sans-serif";
+async function drawKit(kind, v, img){
+  const [W, H] = SIZE[kind], lab = label(v);
+  const title = v.status === "adopted" ? [J(v.name, "이", "가"), "가족을 만났어요"] : [v.name + "의", "평생 가족을 찾아요"];
+  const ask = v.status === "adopted" ? `${J(v.name, "이", "가")} 가족을 만났어요` : `${J(v.name, "이", "가")} 가족을 기다려요`;
+  const cap = v.story || v.traits[0] || "";
+  const via = v.status === "adopted" ? "응원해 주셔서 고마워요" : v.handle ? "입양 문의는 DM으로 주세요" : "입양 문의는 게시글을 봐 주세요";
+  const all = [lab, cap, ask, via, v.handle, ...title, ...v.facts, "사진을 넣어 주세요"].join("");
+  try { await Promise.all([document.fonts.load(`700 48px 'Gothic A1'`, all), document.fonts.load(`48px 'Gothic A1'`, all)]); await document.fonts.ready; } catch (e) {}
+
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.textBaseline = "alphabetic"; x.textAlign = "left";
+  const text = (t, X, Y, weight, px, maxW, color, right) => { if (!t) return 0; x.font = `${weight} ${px}px ${GA}`; const w = x.measureText(t).width;
+    if (w > maxW) x.font = `${weight} ${Math.floor(px * maxW / w)}px ${GA}`;
+    x.fillStyle = color; x.fillText(t, right ? X - x.measureText(t).width : X, Y); return x.measureText(t).width; };
+  const photo = (X, Y, w, h, r = 36) => {
+    x.save(); x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r);
+    x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); x.clip();
+    if (img) { const s = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / s, sh = h / s;
+      x.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, X, Y, w, h); }
+    else { x.fillStyle = "#F0EEEA"; x.fillRect(X, Y, w, h); x.restore();
+      x.font = `40px ${GA}`; x.fillStyle = GRAY; x.textAlign = "center"; x.fillText("사진을 넣어 주세요", X + w / 2, Y + h / 2); x.textAlign = "left"; return; }
+    x.restore(); };
+  const dotLabel = (t, Y, px = 32) => { x.fillStyle = ORANGE; x.beginPath(); x.arc(92, Y - px * 0.36, 8, 0, Math.PI * 2); x.fill();
+    text(t, 112, Y, "700", px, 600, ORANGE); };
+  const rule = (Y) => { x.fillStyle = LINE; x.fillRect(80, Y, 920, 2); };
+  const caption = (Y, px, lh) => { if (!cap) return; x.font = `700 ${px}px ${GA}`; x.fillStyle = BLACK;
+    wrapText(x, cap, 920, 2).forEach((t, i) => x.fillText(t, 80, Y + i * lh)); };
+
+  if (kind === "card") {
+    photo(80, 80, 920, 820);
+    dotLabel(lab, 960);
+    caption(1022, 38, 54);
+    rule(1110);
+    text(ask, 80, 1186, "700", 54, 920, BLACK);
+    const hw = text(v.handle, 1000, 1240, "", 30, 300, GRAY, true);
+    text(via, 80, 1240, "", 30, 920 - hw - (hw ? 32 : 0), GRAY);
+  } else if (kind === "story") {
+    // 위는 인스타 진행 막대 자리, 아래 약 380px은 링크 스티커 자리라 비워요
+    photo(80, 160, 920, 1150);
+    dotLabel(lab, 1390, 34); text(v.handle, 1000, 1390, "", 32, 300, GRAY, true);
+    caption(1466, 48, 66);
+  } else {
+    photo(80, 80, 920, 780);
+    dotLabel(lab, 948);
+    title.forEach((t, i) => text(t, 80, 1045 + i * 95, "700", 72, 920, BLACK));
+    rule(1172);
+    // 정보 줄: '8살 | 남아 | 9.3kg | 중성화 완료' + 오른쪽 회색 인스타 계정
+    const hw = text(v.handle, 1000, 1240, "", 30, 300, GRAY, true);
+    if (v.facts.length) {
+      x.font = `34px ${GA}`; const gap = 56, room = 920 - hw - (hw ? 32 : 0);
+      const tw = v.facts.reduce((a, t) => a + x.measureText(t).width, 0) + gap * (v.facts.length - 1);
+      const px = Math.min(34, Math.floor(34 * room / tw));
+      let X = 80;
+      v.facts.forEach((t, i) => { if (i) { x.fillStyle = "#D9D9D9"; x.fillRect(X + gap / 2 - 1, 1212, 2, 30); X += gap; }
+        X += text(t, X, 1240, "", px, room, BLACK); });
+    }
+  }
+  return c;
+}
+// maxW 안에서 띄어쓰기 단위로 줄바꿈 (긴 단어는 글자 단위), maxLines를 넘으면 마지막 줄 끝을 '…'로
+function wrapText(x, t, maxW, maxLines){
+  const lines = []; let cur = "";
+  for (const w of t.split(" ")) {
+    const tw = cur ? cur + " " + w : w;
+    if (x.measureText(tw).width <= maxW) { cur = tw; continue; }
+    if (cur) lines.push(cur);
+    cur = "";
+    for (const ch of w) { if (cur && x.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ""; } cur += ch; }
+  }
+  if (cur) lines.push(cur);
+  if (lines.length <= maxLines) return lines;
+  const out = lines.slice(0, maxLines); let last = [...out[maxLines - 1]];
+  while (last.length && x.measureText(last.join("").trimEnd() + "…").width > maxW) last.pop();
+  out[maxLines - 1] = last.join("").trimEnd() + "…";
+  return out;
+}
+async function toJpeg(c){
+  let blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
+  if (!blob) blob = await (await fetch(c.toDataURL("image/jpeg", 0.92))).blob();
+  return blob;
+}
+
+// ▼ 화면 연결
+let photos = [], pick = 0, kind = "profile", blob = null, seq = 0, pseq = 0, timer = 0;
+async function redraw(){
+  const my = ++seq; blob = null; $("save").disabled = true;
+  const v = data(), ok = photos.length && v.name;
+  const c = await drawKit(kind, { ...v, name: v.name || "이름" }, photos[pick]); // 이름 전 미리보기는 '이름'으로, 저장은 막아요
+  if (my !== seq) return;
+  $("prev").replaceChildren(c);
+  $("prev").setAttribute("aria-label", "이미지 미리보기: " + [label(v), v.name, ...v.facts, v.handle].filter(Boolean).join(", "));
+  $("noPhoto").hidden = !!ok;
+  // 저장 버튼을 누르는 순간 바로 공유창을 띄워야 해서(휴대폰은 탭 직후에만 허용) 미리 JPEG로 만들어 둬요
+  if (ok) { const b = await toJpeg(c); if (my === seq) { blob = b; $("save").disabled = false; } }
+}
+function refreshTexts(){ const t = texts(data()); for (const k in t) { $(k).value = t[k]; $(k).placeholder = "이름을 넣으면 글이 만들어져요"; }
+  document.querySelectorAll("[data-copy]").forEach((b) => { b.disabled = !$(b.dataset.copy).value; }); }
+// 글을 바꾸는 순간 예전 이미지는 저장 못 하게 막고(그리기 중인 것도 버림), 잠깐 멈추면 다시 그려요
+function onInput(){ store(); refreshTexts(); seq++; blob = null; $("save").disabled = true; clearTimeout(timer); timer = setTimeout(redraw, 250); }
+for (const f of FIELDS) $(f).addEventListener("input", onInput);
+
+$("photos").addEventListener("change", async (e) => {
+  const my = ++pseq, all = [...e.target.files], files = all.filter((f) => f.type.startsWith("image/")).slice(0, 10);
+  if (!files.length) { $("photoMsg").textContent = all.length ? "사진 파일이 아니에요." : ""; return; }
+  const next = [];
+  for (const f of files) { const img = new Image(); img.src = URL.createObjectURL(f);
+    try { await img.decode(); next.push(img); } catch (err) { URL.revokeObjectURL(img.src); } }
+  if (my !== pseq) { next.forEach((p) => URL.revokeObjectURL(p.src)); return; } // 그사이 다시 고른 사진이 이겨요
+  const msg = [all.length > 10 && "10장까지만 넣었어요.", next.length < files.length && `${files.length - next.length}장은 열지 못했어요. JPG나 PNG로 다시 넣어 주세요.`].filter(Boolean).join(" ");
+  $("photoMsg").textContent = msg;
+  if (!next.length) return; // 하나도 못 열었으면 예전 사진을 그대로 둬요
+  photos.forEach((p) => URL.revokeObjectURL(p.src));
+  photos = next; pick = 0;
+  $("thumbs").replaceChildren(...photos.map((p, i) => { const b = document.createElement("button"); b.type = "button";
+    b.setAttribute("aria-label", `사진 ${i + 1}`); b.setAttribute("aria-pressed", i === 0);
+    const t = document.createElement("img"); t.src = p.src; t.alt = ""; b.append(t);
+    b.onclick = () => { pick = i; [...$("thumbs").children].forEach((o, j) => o.setAttribute("aria-pressed", j === i)); redraw(); };
+    return b; }));
+  if (photos.length) trackOnce("kit-사진추가-사람");
+  redraw();
+});
+document.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+  kind = b.dataset.kind; document.querySelectorAll(".tabs button").forEach((o) => o.setAttribute("aria-pressed", o === b)); redraw(); });
+
+$("save").onclick = async () => {
+  if (!blob) return;
+  const name = `${(data().name).replace(/[\\/:*?"<>|\s]/g, "") || "promo"}-${kind}.jpg`;
+  const file = new File([blob], name, { type: "image/jpeg" });
+  const done = () => { track("kit-저장-" + kind); trackOnce("kit-저장-사람"); }; // 공유창을 닫으면 세지 않아요
+  if (IS_MOBILE && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); done(); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  done();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = async () => {
+  const ta = $(b.dataset.copy); let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; }
+  catch (e) { ta.focus(); ta.select(); try { ok = document.execCommand("copy"); } catch (e2) {} }
+  $("toast").textContent = ok ? "복사했어요. 붙여 넣어 올려 주세요." : "복사가 안 됐어요. 글을 길게 눌러 직접 복사해 주세요.";
+  if (ok) { track("kit-글복사-" + b.dataset.copy); trackOnce("kit-글복사-사람"); }
+});
+
+refreshTexts(); redraw();
+</script>
+</body>
+</html>
